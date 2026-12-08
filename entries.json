@@ -30,10 +30,10 @@
     }
   },
   "32": {
-    "source": "kernels/n32-entry410.c",
-    "entry": 410,
-    "gflops": 108.665,
-    "openblas_ratio": 2.1815,
+    "source": "kernels/n32-entry512.c",
+    "entry": 512,
+    "gflops": 112.357,
+    "openblas_ratio": 2.2556,
     "peer_entry": 449,
     "peer_author": "rpinho",
     "peer_gflops": 112.546,

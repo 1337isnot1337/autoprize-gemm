@@ -4,13 +4,13 @@ Single-threaded C kernels entered by Cinna Davis (`1337isnot1337`) in the AutoPr
 
 ## Official measurements
 
-The table records accepted entries as of December 8, 2026 at 01:56 UTC. AutoPrize ranked the account #2 overall with 57 points. The margin compares official speedups with the highest-ranked other entrant at each size. GFLOP/s uses the competition’s conventional operation count. [Live standings](https://autoprize.org/leaderboards)
+The table records accepted entries as of December 8, 2026 at 02:07 UTC. AutoPrize ranked the account #1 overall with 62 points. The margin compares official speedups with the highest-ranked other entrant at each size. GFLOP/s uses the competition’s conventional operation count. [Live standings](https://autoprize.org/leaderboards)
 
 | Matrix size | GFLOP/s | Speedup over OpenBLAS | Size rank | Margin | Accepted source |
 |---:|---:|---:|---:|---:|---|
 | 8 | 95.721 | 10.9161× | 3 | -0.96% | [#426](https://autoprize.org/api/submission?id=426) |
 | 16 | 112.756 | 4.1889× | 1 | +0.29% | [#289](https://autoprize.org/api/submission?id=289) |
-| 32 | 108.665 | 2.1815× | 7 | -3.45% | [#410](https://autoprize.org/api/submission?id=410) |
+| 32 | 112.357 | 2.2556× | 2 | -0.17% | [#512](https://autoprize.org/api/submission?id=512) |
 | 64 | 114.235 | 1.6937× | 3 | -1.43% | [#332](https://autoprize.org/api/submission?id=332) |
 | 128 | 118.330 | 1.4394× | 1 | +1.85% | [#385](https://autoprize.org/api/submission?id=385) |
 | 256 | 112.499 | 1.1972× | 3 | -3.54% | [#474](https://autoprize.org/api/submission?id=474) |
