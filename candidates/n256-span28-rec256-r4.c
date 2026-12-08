@@ -1,0 +1,538 @@
+/* Derived from rpinho #450, https://autoprize.org/api/submission?id=450.
+   Pair two contiguous streams of 28 A and B coefficients inside every rank-seven leaf.
+   The row corrections are direct SIMD dot products, and raw inputs and transformed
+   operands use the identical pairing throughout the seven-product reconstruction. */
+#include <stddef.h>
+#if defined(__x86_64__) || defined(_M_X64)
+#include <immintrin.h>
+#endif
+
+static __attribute__((noinline, cold)) void gemm_fallback(
+    const float * restrict A, const float * restrict B, float * restrict C,
+    int M, int N, int K) {
+    for (int i = 0; i < M; ++i) {
+        float *ci = C + (size_t)i * N;
+        for (int j = 0; j < N; ++j) ci[j] = 0.0f;
+        const float *ai = A + (size_t)i * K;
+        for (int k = 0; k < K; ++k) {
+            float a = ai[k];
+            const float *bk = B + (size_t)k * N;
+            for (int j = 0; j < N; ++j) ci[j] += a * bk[j];
+        }
+    }
+}
+
+#if defined(__AVX2__) && defined(__FMA__)
+
+#define BP_STRIDE (128 * 16 + 16)
+
+static struct {
+    float Xb1[128 * 128];       float p0[16];
+    float Yb1[8 * BP_STRIDE];   float p1[16];
+    float Bp128[8 * BP_STRIDE]; float p2[16];
+    float Acopy[128 * 128];     float p3[16];
+    float xi[128];              float p4[16];
+    float neg_eta[128];
+} ws __attribute__((aligned(64)));
+
+#define STD128_K(oa, ob) \
+    "vmovaps " #ob "(%[bp]),    %%ymm8\n\t" \
+    "vmovaps " #ob "+32(%[bp]), %%ymm9\n\t" \
+    "vbroadcastss " #oa "(%[as]),      %%ymm12\n\t" \
+    "vbroadcastss " #oa "+512(%[as]),  %%ymm13\n\t" \
+    "vfmadd231ps %%ymm8, %%ymm12, %%ymm0\n\t" \
+    "vbroadcastss " #oa "+1024(%[as]), %%ymm14\n\t" \
+    "vfmadd231ps %%ymm9, %%ymm12, %%ymm1\n\t" \
+    "vbroadcastss " #oa "+1536(%[as]), %%ymm15\n\t" \
+    "vfmadd231ps %%ymm8, %%ymm13, %%ymm2\n\t" \
+    "vfmadd231ps %%ymm9, %%ymm13, %%ymm3\n\t" \
+    "vfmadd231ps %%ymm8, %%ymm14, %%ymm4\n\t" \
+    "vfmadd231ps %%ymm9, %%ymm14, %%ymm5\n\t" \
+    "vfmadd231ps %%ymm8, %%ymm15, %%ymm6\n\t" \
+    "vfmadd231ps %%ymm9, %%ymm15, %%ymm7\n\t"
+
+#define TRK128_ROW(ro, oa, c0, c1) \
+    "vbroadcastss " #ro "+" #oa "(%[at]),   %%ymm12\n\t" \
+    "vbroadcastss " #ro "+" #oa "+112(%[at]), %%ymm13\n\t" \
+    "vaddps %%ymm10, %%ymm12, %%ymm14\n\t" \
+    "vaddps %%ymm8,  %%ymm13, %%ymm15\n\t" \
+    "vaddps %%ymm11, %%ymm12, %%ymm12\n\t" \
+    "vaddps %%ymm9,  %%ymm13, %%ymm13\n\t" \
+    "vfmadd231ps %%ymm15, %%ymm14, %%" c0 "\n\t" \
+    "vfmadd231ps %%ymm13, %%ymm12, %%" c1 "\n\t"
+
+#define BOTH128(sa, so, pa, po) \
+    "vmovaps " #so "(%[bp]),    %%ymm8\n\t" \
+    "vmovaps " #so "+32(%[bp]), %%ymm9\n\t" \
+    "vbroadcastss " #sa "(%[as]),      %%ymm12\n\t" \
+    "vbroadcastss " #sa "+512(%[as]),  %%ymm13\n\t" \
+    "vfmadd231ps %%ymm8, %%ymm12, %%ymm0\n\t" \
+    "vbroadcastss " #sa "+1024(%[as]), %%ymm14\n\t" \
+    "vmovaps " #po "+64(%[bp]), %%ymm10\n\t" \
+    "vfmadd231ps %%ymm9, %%ymm12, %%ymm1\n\t" \
+    "vbroadcastss " #sa "+1536(%[as]), %%ymm15\n\t" \
+    "vfmadd231ps %%ymm8, %%ymm13, %%ymm2\n\t" \
+    "vmovaps " #po "+96(%[bp]), %%ymm11\n\t" \
+    "vfmadd231ps %%ymm9, %%ymm13, %%ymm3\n\t" \
+    "vfmadd231ps %%ymm8, %%ymm14, %%ymm4\n\t" \
+    "vfmadd231ps %%ymm9, %%ymm14, %%ymm5\n\t" \
+    "vfmadd231ps %%ymm8, %%ymm15, %%ymm6\n\t" \
+    "vfmadd231ps %%ymm9, %%ymm15, %%ymm7\n\t" \
+    "vmovaps " #po "(%[bp]),    %%ymm8\n\t" \
+    "vmovaps " #po "+32(%[bp]), %%ymm9\n\t" \
+    TRK128_ROW(   0, pa, "ymm0", "ymm1") \
+    TRK128_ROW( 512, pa, "ymm2", "ymm3") \
+    TRK128_ROW(1024, pa, "ymm4", "ymm5") \
+    TRK128_ROW(1536, pa, "ymm6", "ymm7")
+
+#define MIX128_CORE \
+    "vmovaps   0(%[ne]), %%ymm8\n\t" \
+    "vmovaps  32(%[ne]), %%ymm9\n\t" \
+    "vbroadcastss  0(%[xp]), %%ymm12\n\t" \
+    "vbroadcastss  4(%[xp]), %%ymm13\n\t" \
+    "vsubps %%ymm12, %%ymm8, %%ymm0\n\t" \
+    "vbroadcastss  8(%[xp]), %%ymm14\n\t" \
+    "vsubps %%ymm12, %%ymm9, %%ymm1\n\t" \
+    "vbroadcastss 12(%[xp]), %%ymm15\n\t" \
+    "vsubps %%ymm13, %%ymm8, %%ymm2\n\t" \
+    "vsubps %%ymm13, %%ymm9, %%ymm3\n\t" \
+    "vsubps %%ymm14, %%ymm8, %%ymm4\n\t" \
+    "vsubps %%ymm14, %%ymm9, %%ymm5\n\t" \
+    "vsubps %%ymm15, %%ymm8, %%ymm6\n\t" \
+    "vsubps %%ymm15, %%ymm9, %%ymm7\n\t" \
+    "movq $14, %[gcnt]\n\t" \
+    ".p2align 5\n\t" \
+    "1:\n\t" \
+    STD128_K(0, -128) \
+    BOTH128(4, -64, 0, 0) \
+    STD128_K(8, 128) \
+    BOTH128(12, 192, 4, 256) \
+    STD128_K(16, 384) \
+    "addq $8,  %[at]\n\t" \
+    "addq $20,  %[as]\n\t" \
+    "addq $576, %[bp]\n\t" \
+    "decq %[gcnt]\n\t" \
+    "jnz 1b\n\t" \
+    STD128_K(0, -128) \
+    STD128_K(4,  -64)
+
+static __attribute__((noinline)) void run_bp_128_store(
+    const float * restrict A128, const float * restrict Bp, float * restrict C, int ldc,
+    const float * restrict xi, const float * restrict neg_eta)
+{
+    long ldc_b = (long)ldc * 4;
+    for (int jb = 0; jb < 8; ++jb) {
+        const float *at = A128, *as = A128 + 56;
+        const float *bp = Bp + jb * BP_STRIDE + 32;
+        const float *xp = xi, *ne = neg_eta + jb * 16;
+        float *cp = C + jb * 16;
+        ptrdiff_t icnt = 32, gcnt = 0;
+        __asm__ __volatile__ (
+            ".p2align 5\n\t" "2:\n\t"
+            MIX128_CORE
+            "vmovups %%ymm0, 0(%[cp])\n\t" "vmovups %%ymm1, 32(%[cp])\n\t" "addq %[ldc], %[cp]\n\t"
+            "vmovups %%ymm2, 0(%[cp])\n\t" "vmovups %%ymm3, 32(%[cp])\n\t" "addq %[ldc], %[cp]\n\t"
+            "vmovups %%ymm4, 0(%[cp])\n\t" "vmovups %%ymm5, 32(%[cp])\n\t" "addq %[ldc], %[cp]\n\t"
+            "vmovups %%ymm6, 0(%[cp])\n\t" "vmovups %%ymm7, 32(%[cp])\n\t" "addq %[ldc], %[cp]\n\t"
+            "addq $1936, %[at]\n\t" "addq $1768, %[as]\n\t" "subq $8064, %[bp]\n\t" "addq $16, %[xp]\n\t"
+            "decq %[icnt]\n\t" "jnz 2b\n\t"
+            : [at] "+r"(at), [as] "+r"(as), [bp] "+r"(bp), [cp] "+r"(cp), [xp] "+r"(xp), [icnt] "+r"(icnt), [gcnt] "+r"(gcnt)
+            : [ldc] "r"(ldc_b), [ne] "r"(ne)
+            : "ymm0","ymm1","ymm2","ymm3","ymm4","ymm5","ymm6","ymm7",
+              "ymm8","ymm9","ymm10","ymm11","ymm12","ymm13","ymm14","ymm15","cc","memory"
+        );
+    }
+}
+
+static __attribute__((noinline)) void run_bp_128_sub(
+    const float * restrict A128, const float * restrict Bp, float * restrict C, int ldc,
+    const float * restrict xi, const float * restrict neg_eta)
+{
+    long ldc_b = (long)ldc * 4;
+    for (int jb = 0; jb < 8; ++jb) {
+        const float *at = A128, *as = A128 + 56;
+        const float *bp = Bp + jb * BP_STRIDE + 32;
+        const float *xp = xi, *ne = neg_eta + jb * 16;
+        float *cp = C + jb * 16;
+        ptrdiff_t icnt = 32, gcnt = 0;
+        __asm__ __volatile__ (
+            ".p2align 5\n\t" "2:\n\t"
+            MIX128_CORE
+            "vmovups 0(%[cp]), %%ymm8\n\t" "vmovups 32(%[cp]), %%ymm9\n\t"
+            "vsubps %%ymm0, %%ymm8, %%ymm0\n\t" "vsubps %%ymm1, %%ymm9, %%ymm1\n\t"
+            "vmovups %%ymm0, 0(%[cp])\n\t" "vmovups %%ymm1, 32(%[cp])\n\t" "addq %[ldc], %[cp]\n\t"
+            "vmovups 0(%[cp]), %%ymm8\n\t" "vmovups 32(%[cp]), %%ymm9\n\t"
+            "vsubps %%ymm2, %%ymm8, %%ymm2\n\t" "vsubps %%ymm3, %%ymm9, %%ymm3\n\t"
+            "vmovups %%ymm2, 0(%[cp])\n\t" "vmovups %%ymm3, 32(%[cp])\n\t" "addq %[ldc], %[cp]\n\t"
+            "vmovups 0(%[cp]), %%ymm8\n\t" "vmovups 32(%[cp]), %%ymm9\n\t"
+            "vsubps %%ymm4, %%ymm8, %%ymm4\n\t" "vsubps %%ymm5, %%ymm9, %%ymm5\n\t"
+            "vmovups %%ymm4, 0(%[cp])\n\t" "vmovups %%ymm5, 32(%[cp])\n\t" "addq %[ldc], %[cp]\n\t"
+            "vmovups 0(%[cp]), %%ymm8\n\t" "vmovups 32(%[cp]), %%ymm9\n\t"
+            "vsubps %%ymm6, %%ymm8, %%ymm6\n\t" "vsubps %%ymm7, %%ymm9, %%ymm7\n\t"
+            "vmovups %%ymm6, 0(%[cp])\n\t" "vmovups %%ymm7, 32(%[cp])\n\t" "addq %[ldc], %[cp]\n\t"
+            "addq $1936, %[at]\n\t" "addq $1768, %[as]\n\t" "subq $8064, %[bp]\n\t" "addq $16, %[xp]\n\t"
+            "decq %[icnt]\n\t" "jnz 2b\n\t"
+            : [at] "+r"(at), [as] "+r"(as), [bp] "+r"(bp), [cp] "+r"(cp), [xp] "+r"(xp), [icnt] "+r"(icnt), [gcnt] "+r"(gcnt)
+            : [ldc] "r"(ldc_b), [ne] "r"(ne)
+            : "ymm0","ymm1","ymm2","ymm3","ymm4","ymm5","ymm6","ymm7",
+              "ymm8","ymm9","ymm10","ymm11","ymm12","ymm13","ymm14","ymm15","cc","memory"
+        );
+    }
+}
+
+static __attribute__((noinline)) void run_bp_128_addx(
+    const float * restrict A128, const float * restrict Bp, float * restrict C, int ldc,
+    const float * restrict xi, const float * restrict neg_eta, const float * restrict X128)
+{
+    long ldc_b = (long)ldc * 4;
+    for (int jb = 0; jb < 8; ++jb) {
+        const float *at = A128, *as = A128 + 56;
+        const float *bp = Bp + jb * BP_STRIDE + 32;
+        const float *xp = xi, *ne = neg_eta + jb * 16;
+        float *cp = C + jb * 16;
+        const float *xsrc = X128 + jb * 16;
+        ptrdiff_t icnt = 32, gcnt = 0;
+        __asm__ __volatile__ (
+            ".p2align 5\n\t" "2:\n\t"
+            MIX128_CORE
+            "vaddps    0(%[x]), %%ymm0, %%ymm0\n\t" "vaddps   32(%[x]), %%ymm1, %%ymm1\n\t"
+            "vmovups %%ymm0, 0(%[cp])\n\t" "vmovups %%ymm1, 32(%[cp])\n\t" "addq %[ldc], %[cp]\n\t"
+            "vaddps  512(%[x]), %%ymm2, %%ymm2\n\t" "vaddps  544(%[x]), %%ymm3, %%ymm3\n\t"
+            "vmovups %%ymm2, 0(%[cp])\n\t" "vmovups %%ymm3, 32(%[cp])\n\t" "addq %[ldc], %[cp]\n\t"
+            "vaddps 1024(%[x]), %%ymm4, %%ymm4\n\t" "vaddps 1056(%[x]), %%ymm5, %%ymm5\n\t"
+            "vmovups %%ymm4, 0(%[cp])\n\t" "vmovups %%ymm5, 32(%[cp])\n\t" "addq %[ldc], %[cp]\n\t"
+            "vaddps 1536(%[x]), %%ymm6, %%ymm6\n\t" "vaddps 1568(%[x]), %%ymm7, %%ymm7\n\t"
+            "vmovups %%ymm6, 0(%[cp])\n\t" "vmovups %%ymm7, 32(%[cp])\n\t" "addq %[ldc], %[cp]\n\t"
+            "addq $2048, %[x]\n\t"
+            "addq $1936, %[at]\n\t" "addq $1768, %[as]\n\t" "subq $8064, %[bp]\n\t" "addq $16, %[xp]\n\t"
+            "decq %[icnt]\n\t" "jnz 2b\n\t"
+            : [at] "+r"(at), [as] "+r"(as), [bp] "+r"(bp), [cp] "+r"(cp), [xp] "+r"(xp), [x] "+r"(xsrc), [icnt] "+r"(icnt), [gcnt] "+r"(gcnt)
+            : [ldc] "r"(ldc_b), [ne] "r"(ne)
+            : "ymm0","ymm1","ymm2","ymm3","ymm4","ymm5","ymm6","ymm7",
+              "ymm8","ymm9","ymm10","ymm11","ymm12","ymm13","ymm14","ymm15","cc","memory"
+        );
+    }
+}
+
+#undef STD128_K
+#undef TRK128_ROW
+#undef BOTH128
+#undef MIX128_CORE
+
+
+static __attribute__((noinline)) void copy_A_128_xi(const float *x,int ldx,float *dst,float *xi){
+    for(int i=0;i<128;i+=4){
+        __m256 sums[4]={0};
+        for(int k=0;k<24;k+=8) for(int r=0;r<4;r++){
+            __m256 u=_mm256_loadu_ps(x+(i+r)*ldx+k),v=_mm256_loadu_ps(x+(i+r)*ldx+28+k);
+            _mm256_storeu_ps(dst+(i+r)*128+k,u);
+            _mm256_storeu_ps(dst+(i+r)*128+28+k,v);
+            sums[r]=_mm256_fmadd_ps(u,v,sums[r]);
+        }
+        for(int r=0;r<4;r++) {
+            __m128 u=_mm_loadu_ps(x+(i+r)*ldx+24),v=_mm_loadu_ps(x+(i+r)*ldx+52);
+            _mm_storeu_ps(dst+(i+r)*128+24,u);
+            _mm_storeu_ps(dst+(i+r)*128+52,v);
+            __m128 s=_mm_add_ps(_mm256_castps256_ps128(sums[r]),_mm256_extractf128_ps(sums[r],1));
+            s=_mm_fmadd_ps(u,v,s);s=_mm_add_ps(s,_mm_movehl_ps(s,s));
+            xi[i+r]=_mm_cvtss_f32(_mm_add_ss(s,_mm_shuffle_ps(s,s,0x55)));
+            for(int k=56;k<128;k+=8)_mm256_storeu_ps(dst+(i+r)*128+k,_mm256_loadu_ps(x+(i+r)*ldx+k));
+        }
+    }
+}
+
+static __attribute__((noinline)) void mat_add_128_xi(const float *x,int ldx,const float *y,int ldy,float *dst,float *xi){
+    for(int i=0;i<128;i+=4){
+        __m256 sums[4]={0};
+        for(int k=0;k<24;k+=8) for(int r=0;r<4;r++){
+            __m256 u=_mm256_add_ps(_mm256_loadu_ps(x+(i+r)*ldx+k),_mm256_loadu_ps(y+(i+r)*ldy+k)),v=_mm256_add_ps(_mm256_loadu_ps(x+(i+r)*ldx+28+k),_mm256_loadu_ps(y+(i+r)*ldy+28+k));
+            _mm256_storeu_ps(dst+(i+r)*128+k,u);
+            _mm256_storeu_ps(dst+(i+r)*128+28+k,v);
+            sums[r]=_mm256_fmadd_ps(u,v,sums[r]);
+        }
+        for(int r=0;r<4;r++) {
+            __m128 u=_mm_add_ps(_mm_loadu_ps(x+(i+r)*ldx+24),_mm_loadu_ps(y+(i+r)*ldy+24)),v=_mm_add_ps(_mm_loadu_ps(x+(i+r)*ldx+52),_mm_loadu_ps(y+(i+r)*ldy+52));
+            _mm_storeu_ps(dst+(i+r)*128+24,u);
+            _mm_storeu_ps(dst+(i+r)*128+52,v);
+            __m128 s=_mm_add_ps(_mm256_castps256_ps128(sums[r]),_mm256_extractf128_ps(sums[r],1));
+            s=_mm_fmadd_ps(u,v,s);s=_mm_add_ps(s,_mm_movehl_ps(s,s));
+            xi[i+r]=_mm_cvtss_f32(_mm_add_ss(s,_mm_shuffle_ps(s,s,0x55)));
+            for(int k=56;k<128;k+=8)_mm256_storeu_ps(dst+(i+r)*128+k,_mm256_add_ps(_mm256_loadu_ps(x+(i+r)*ldx+k),_mm256_loadu_ps(y+(i+r)*ldy+k)));
+        }
+    }
+}
+
+static __attribute__((noinline)) void mat_sub_128_xi(const float *x,int ldx,const float *y,int ldy,float *dst,float *xi){
+    for(int i=0;i<128;i+=4){
+        __m256 sums[4]={0};
+        for(int k=0;k<24;k+=8) for(int r=0;r<4;r++){
+            __m256 u=_mm256_sub_ps(_mm256_loadu_ps(x+(i+r)*ldx+k),_mm256_loadu_ps(y+(i+r)*ldy+k)),v=_mm256_sub_ps(_mm256_loadu_ps(x+(i+r)*ldx+28+k),_mm256_loadu_ps(y+(i+r)*ldy+28+k));
+            _mm256_storeu_ps(dst+(i+r)*128+k,u);
+            _mm256_storeu_ps(dst+(i+r)*128+28+k,v);
+            sums[r]=_mm256_fmadd_ps(u,v,sums[r]);
+        }
+        for(int r=0;r<4;r++) {
+            __m128 u=_mm_sub_ps(_mm_loadu_ps(x+(i+r)*ldx+24),_mm_loadu_ps(y+(i+r)*ldy+24)),v=_mm_sub_ps(_mm_loadu_ps(x+(i+r)*ldx+52),_mm_loadu_ps(y+(i+r)*ldy+52));
+            _mm_storeu_ps(dst+(i+r)*128+24,u);
+            _mm_storeu_ps(dst+(i+r)*128+52,v);
+            __m128 s=_mm_add_ps(_mm256_castps256_ps128(sums[r]),_mm256_extractf128_ps(sums[r],1));
+            s=_mm_fmadd_ps(u,v,s);s=_mm_add_ps(s,_mm_movehl_ps(s,s));
+            xi[i+r]=_mm_cvtss_f32(_mm_add_ss(s,_mm_shuffle_ps(s,s,0x55)));
+            for(int k=56;k<128;k+=8)_mm256_storeu_ps(dst+(i+r)*128+k,_mm256_sub_ps(_mm256_loadu_ps(x+(i+r)*ldx+k),_mm256_loadu_ps(y+(i+r)*ldy+k)));
+        }
+    }
+}
+static __attribute__((noinline)) void pack_B_128_eta(const float * restrict B, int ldb, float * restrict Bp, float * restrict neg_eta) {
+    for (int jb = 0; jb < 8; ++jb) {
+        const float *bt = B + jb * 16;
+        const float *bs = B + (size_t)56 * ldb + jb * 16;
+        float *dst = Bp + jb * BP_STRIDE;
+        __m256 lo = _mm256_setzero_ps(), hi = lo;
+        for (int t = 0; t < 14; ++t) {
+            _mm256_store_ps(dst +   0, _mm256_loadu_ps(bs + 0));
+            _mm256_store_ps(dst +   8, _mm256_loadu_ps(bs + 8));
+            _mm256_store_ps(dst +  16, _mm256_loadu_ps(bs + ldb + 0));
+            _mm256_store_ps(dst +  24, _mm256_loadu_ps(bs + ldb + 8));
+            {
+                __m256 u0 = _mm256_loadu_ps(bt + 0), u1 = _mm256_loadu_ps(bt + 8);
+                __m256 v0 = _mm256_loadu_ps(bt + 28 * ldb + 0), v1 = _mm256_loadu_ps(bt + 28 * ldb + 8);
+                _mm256_store_ps(dst + 32, u0); _mm256_store_ps(dst + 40, u1);
+                _mm256_store_ps(dst + 48, v0); _mm256_store_ps(dst + 56, v1);
+                lo = _mm256_fnmadd_ps(u0, v0, lo); hi = _mm256_fnmadd_ps(u1, v1, hi);
+            }
+            _mm256_store_ps(dst +  64, _mm256_loadu_ps(bs + 2 * ldb + 0));
+            _mm256_store_ps(dst +  72, _mm256_loadu_ps(bs + 2 * ldb + 8));
+            _mm256_store_ps(dst +  80, _mm256_loadu_ps(bs + 3 * ldb + 0));
+            _mm256_store_ps(dst +  88, _mm256_loadu_ps(bs + 3 * ldb + 8));
+            {
+                __m256 u0 = _mm256_loadu_ps(bt + 1 * ldb + 0), u1 = _mm256_loadu_ps(bt + 1 * ldb + 8);
+                __m256 v0 = _mm256_loadu_ps(bt + 29 * ldb + 0), v1 = _mm256_loadu_ps(bt + 29 * ldb + 8);
+                _mm256_store_ps(dst +  96, u0); _mm256_store_ps(dst + 104, u1);
+                _mm256_store_ps(dst + 112, v0); _mm256_store_ps(dst + 120, v1);
+                lo = _mm256_fnmadd_ps(u0, v0, lo); hi = _mm256_fnmadd_ps(u1, v1, hi);
+            }
+            _mm256_store_ps(dst + 128, _mm256_loadu_ps(bs + 4 * ldb + 0));
+            _mm256_store_ps(dst + 136, _mm256_loadu_ps(bs + 4 * ldb + 8));
+            bs += 5 * ldb; bt += 2 * ldb; dst += 144;
+        }
+        _mm256_store_ps(dst +  0, _mm256_loadu_ps(bs + 0));
+        _mm256_store_ps(dst +  8, _mm256_loadu_ps(bs + 8));
+        _mm256_store_ps(dst + 16, _mm256_loadu_ps(bs + ldb + 0));
+        _mm256_store_ps(dst + 24, _mm256_loadu_ps(bs + ldb + 8));
+        _mm256_store_ps(neg_eta + jb * 16 + 0, lo);
+        _mm256_store_ps(neg_eta + jb * 16 + 8, hi);
+    }
+}
+
+static __attribute__((noinline)) void sub_packB_128_eta(
+    const float * restrict X, int ldx, const float * restrict Y, int ldy,
+    float * restrict Bp, float * restrict neg_eta)
+{
+    for (int jb = 0; jb < 8; ++jb) {
+        const float *xt = X + jb * 16, *xs = X + (size_t)56 * ldx + jb * 16;
+        const float *yt = Y + jb * 16, *ys = Y + (size_t)56 * ldy + jb * 16;
+        float *dst = Bp + jb * BP_STRIDE;
+        __m256 lo = _mm256_setzero_ps(), hi = lo;
+        for (int t = 0; t < 14; ++t) {
+            _mm256_store_ps(dst +   0, _mm256_sub_ps(_mm256_loadu_ps(xs + 0), _mm256_loadu_ps(ys + 0)));
+            _mm256_store_ps(dst +   8, _mm256_sub_ps(_mm256_loadu_ps(xs + 8), _mm256_loadu_ps(ys + 8)));
+            _mm256_store_ps(dst +  16, _mm256_sub_ps(_mm256_loadu_ps(xs + ldx + 0), _mm256_loadu_ps(ys + ldy + 0)));
+            _mm256_store_ps(dst +  24, _mm256_sub_ps(_mm256_loadu_ps(xs + ldx + 8), _mm256_loadu_ps(ys + ldy + 8)));
+            {
+                __m256 u0 = _mm256_sub_ps(_mm256_loadu_ps(xt + 0), _mm256_loadu_ps(yt + 0));
+                __m256 u1 = _mm256_sub_ps(_mm256_loadu_ps(xt + 8), _mm256_loadu_ps(yt + 8));
+                __m256 v0 = _mm256_sub_ps(_mm256_loadu_ps(xt + 28 * ldx + 0), _mm256_loadu_ps(yt + 28 * ldy + 0));
+                __m256 v1 = _mm256_sub_ps(_mm256_loadu_ps(xt + 28 * ldx + 8), _mm256_loadu_ps(yt + 28 * ldy + 8));
+                _mm256_store_ps(dst + 32, u0); _mm256_store_ps(dst + 40, u1);
+                _mm256_store_ps(dst + 48, v0); _mm256_store_ps(dst + 56, v1);
+                lo = _mm256_fnmadd_ps(u0, v0, lo); hi = _mm256_fnmadd_ps(u1, v1, hi);
+            }
+            _mm256_store_ps(dst +  64, _mm256_sub_ps(_mm256_loadu_ps(xs + 2 * ldx + 0), _mm256_loadu_ps(ys + 2 * ldy + 0)));
+            _mm256_store_ps(dst +  72, _mm256_sub_ps(_mm256_loadu_ps(xs + 2 * ldx + 8), _mm256_loadu_ps(ys + 2 * ldy + 8)));
+            _mm256_store_ps(dst +  80, _mm256_sub_ps(_mm256_loadu_ps(xs + 3 * ldx + 0), _mm256_loadu_ps(ys + 3 * ldy + 0)));
+            _mm256_store_ps(dst +  88, _mm256_sub_ps(_mm256_loadu_ps(xs + 3 * ldx + 8), _mm256_loadu_ps(ys + 3 * ldy + 8)));
+            {
+                __m256 u0 = _mm256_sub_ps(_mm256_loadu_ps(xt + 1 * ldx + 0), _mm256_loadu_ps(yt + 1 * ldy + 0));
+                __m256 u1 = _mm256_sub_ps(_mm256_loadu_ps(xt + 1 * ldx + 8), _mm256_loadu_ps(yt + 1 * ldy + 8));
+                __m256 v0 = _mm256_sub_ps(_mm256_loadu_ps(xt + 29 * ldx + 0), _mm256_loadu_ps(yt + 29 * ldy + 0));
+                __m256 v1 = _mm256_sub_ps(_mm256_loadu_ps(xt + 29 * ldx + 8), _mm256_loadu_ps(yt + 29 * ldy + 8));
+                _mm256_store_ps(dst +  96, u0); _mm256_store_ps(dst + 104, u1);
+                _mm256_store_ps(dst + 112, v0); _mm256_store_ps(dst + 120, v1);
+                lo = _mm256_fnmadd_ps(u0, v0, lo); hi = _mm256_fnmadd_ps(u1, v1, hi);
+            }
+            _mm256_store_ps(dst + 128, _mm256_sub_ps(_mm256_loadu_ps(xs + 4 * ldx + 0), _mm256_loadu_ps(ys + 4 * ldy + 0)));
+            _mm256_store_ps(dst + 136, _mm256_sub_ps(_mm256_loadu_ps(xs + 4 * ldx + 8), _mm256_loadu_ps(ys + 4 * ldy + 8)));
+            xs += 5 * ldx; xt += 2 * ldx; ys += 5 * ldy; yt += 2 * ldy; dst += 144;
+        }
+        _mm256_store_ps(dst +  0, _mm256_sub_ps(_mm256_loadu_ps(xs + 0), _mm256_loadu_ps(ys + 0)));
+        _mm256_store_ps(dst +  8, _mm256_sub_ps(_mm256_loadu_ps(xs + 8), _mm256_loadu_ps(ys + 8)));
+        _mm256_store_ps(dst + 16, _mm256_sub_ps(_mm256_loadu_ps(xs + ldx + 0), _mm256_loadu_ps(ys + ldy + 0)));
+        _mm256_store_ps(dst + 24, _mm256_sub_ps(_mm256_loadu_ps(xs + ldx + 8), _mm256_loadu_ps(ys + ldy + 8)));
+        _mm256_store_ps(neg_eta + jb * 16 + 0, lo);
+        _mm256_store_ps(neg_eta + jb * 16 + 8, hi);
+    }
+}
+
+static __attribute__((noinline)) void sub_row_minus_packed_128_eta(
+    const float * restrict X, int ldx, float * restrict Bp, float * restrict neg_eta)
+{
+    for (int jb = 0; jb < 8; ++jb) {
+        const float *xt = X + jb * 16, *xs = X + (size_t)56 * ldx + jb * 16;
+        float *dst = Bp + jb * BP_STRIDE;
+        __m256 lo = _mm256_setzero_ps(), hi = lo;
+        for (int t = 0; t < 14; ++t) {
+            _mm256_store_ps(dst +   0, _mm256_sub_ps(_mm256_loadu_ps(xs + 0), _mm256_load_ps(dst + 0)));
+            _mm256_store_ps(dst +   8, _mm256_sub_ps(_mm256_loadu_ps(xs + 8), _mm256_load_ps(dst + 8)));
+            _mm256_store_ps(dst +  16, _mm256_sub_ps(_mm256_loadu_ps(xs + ldx + 0), _mm256_load_ps(dst + 16)));
+            _mm256_store_ps(dst +  24, _mm256_sub_ps(_mm256_loadu_ps(xs + ldx + 8), _mm256_load_ps(dst + 24)));
+            {
+                __m256 u0 = _mm256_sub_ps(_mm256_loadu_ps(xt + 0), _mm256_load_ps(dst + 32));
+                __m256 u1 = _mm256_sub_ps(_mm256_loadu_ps(xt + 8), _mm256_load_ps(dst + 40));
+                __m256 v0 = _mm256_sub_ps(_mm256_loadu_ps(xt + 28 * ldx + 0), _mm256_load_ps(dst + 48));
+                __m256 v1 = _mm256_sub_ps(_mm256_loadu_ps(xt + 28 * ldx + 8), _mm256_load_ps(dst + 56));
+                _mm256_store_ps(dst + 32, u0); _mm256_store_ps(dst + 40, u1);
+                _mm256_store_ps(dst + 48, v0); _mm256_store_ps(dst + 56, v1);
+                lo = _mm256_fnmadd_ps(u0, v0, lo); hi = _mm256_fnmadd_ps(u1, v1, hi);
+            }
+            _mm256_store_ps(dst +  64, _mm256_sub_ps(_mm256_loadu_ps(xs + 2 * ldx + 0), _mm256_load_ps(dst + 64)));
+            _mm256_store_ps(dst +  72, _mm256_sub_ps(_mm256_loadu_ps(xs + 2 * ldx + 8), _mm256_load_ps(dst + 72)));
+            _mm256_store_ps(dst +  80, _mm256_sub_ps(_mm256_loadu_ps(xs + 3 * ldx + 0), _mm256_load_ps(dst + 80)));
+            _mm256_store_ps(dst +  88, _mm256_sub_ps(_mm256_loadu_ps(xs + 3 * ldx + 8), _mm256_load_ps(dst + 88)));
+            {
+                __m256 u0 = _mm256_sub_ps(_mm256_loadu_ps(xt + 1 * ldx + 0), _mm256_load_ps(dst + 96));
+                __m256 u1 = _mm256_sub_ps(_mm256_loadu_ps(xt + 1 * ldx + 8), _mm256_load_ps(dst + 104));
+                __m256 v0 = _mm256_sub_ps(_mm256_loadu_ps(xt + 29 * ldx + 0), _mm256_load_ps(dst + 112));
+                __m256 v1 = _mm256_sub_ps(_mm256_loadu_ps(xt + 29 * ldx + 8), _mm256_load_ps(dst + 120));
+                _mm256_store_ps(dst +  96, u0); _mm256_store_ps(dst + 104, u1);
+                _mm256_store_ps(dst + 112, v0); _mm256_store_ps(dst + 120, v1);
+                lo = _mm256_fnmadd_ps(u0, v0, lo); hi = _mm256_fnmadd_ps(u1, v1, hi);
+            }
+            _mm256_store_ps(dst + 128, _mm256_sub_ps(_mm256_loadu_ps(xs + 4 * ldx + 0), _mm256_load_ps(dst + 128)));
+            _mm256_store_ps(dst + 136, _mm256_sub_ps(_mm256_loadu_ps(xs + 4 * ldx + 8), _mm256_load_ps(dst + 136)));
+            xs += 5 * ldx; xt += 2 * ldx; dst += 144;
+        }
+        _mm256_store_ps(dst +  0, _mm256_sub_ps(_mm256_loadu_ps(xs + 0), _mm256_load_ps(dst + 0)));
+        _mm256_store_ps(dst +  8, _mm256_sub_ps(_mm256_loadu_ps(xs + 8), _mm256_load_ps(dst + 8)));
+        _mm256_store_ps(dst + 16, _mm256_sub_ps(_mm256_loadu_ps(xs + ldx + 0), _mm256_load_ps(dst + 16)));
+        _mm256_store_ps(dst + 24, _mm256_sub_ps(_mm256_loadu_ps(xs + ldx + 8), _mm256_load_ps(dst + 24)));
+        _mm256_store_ps(neg_eta + jb * 16 + 0, lo);
+        _mm256_store_ps(neg_eta + jb * 16 + 8, hi);
+    }
+}
+
+static __attribute__((noinline)) void sub_packed_minus_row_128_eta(
+    float * restrict Bp, const float * restrict Y, int ldy, float * restrict neg_eta)
+{
+    for (int jb = 0; jb < 8; ++jb) {
+        const float *yt = Y + jb * 16, *ys = Y + (size_t)56 * ldy + jb * 16;
+        float *dst = Bp + jb * BP_STRIDE;
+        __m256 lo = _mm256_setzero_ps(), hi = lo;
+        for (int t = 0; t < 14; ++t) {
+            _mm256_store_ps(dst +   0, _mm256_sub_ps(_mm256_load_ps(dst + 0), _mm256_loadu_ps(ys + 0)));
+            _mm256_store_ps(dst +   8, _mm256_sub_ps(_mm256_load_ps(dst + 8), _mm256_loadu_ps(ys + 8)));
+            _mm256_store_ps(dst +  16, _mm256_sub_ps(_mm256_load_ps(dst + 16), _mm256_loadu_ps(ys + ldy + 0)));
+            _mm256_store_ps(dst +  24, _mm256_sub_ps(_mm256_load_ps(dst + 24), _mm256_loadu_ps(ys + ldy + 8)));
+            {
+                __m256 u0 = _mm256_sub_ps(_mm256_load_ps(dst + 32), _mm256_loadu_ps(yt + 0));
+                __m256 u1 = _mm256_sub_ps(_mm256_load_ps(dst + 40), _mm256_loadu_ps(yt + 8));
+                __m256 v0 = _mm256_sub_ps(_mm256_load_ps(dst + 48), _mm256_loadu_ps(yt + 28 * ldy + 0));
+                __m256 v1 = _mm256_sub_ps(_mm256_load_ps(dst + 56), _mm256_loadu_ps(yt + 28 * ldy + 8));
+                _mm256_store_ps(dst + 32, u0); _mm256_store_ps(dst + 40, u1);
+                _mm256_store_ps(dst + 48, v0); _mm256_store_ps(dst + 56, v1);
+                lo = _mm256_fnmadd_ps(u0, v0, lo); hi = _mm256_fnmadd_ps(u1, v1, hi);
+            }
+            _mm256_store_ps(dst +  64, _mm256_sub_ps(_mm256_load_ps(dst + 64), _mm256_loadu_ps(ys + 2 * ldy + 0)));
+            _mm256_store_ps(dst +  72, _mm256_sub_ps(_mm256_load_ps(dst + 72), _mm256_loadu_ps(ys + 2 * ldy + 8)));
+            _mm256_store_ps(dst +  80, _mm256_sub_ps(_mm256_load_ps(dst + 80), _mm256_loadu_ps(ys + 3 * ldy + 0)));
+            _mm256_store_ps(dst +  88, _mm256_sub_ps(_mm256_load_ps(dst + 88), _mm256_loadu_ps(ys + 3 * ldy + 8)));
+            {
+                __m256 u0 = _mm256_sub_ps(_mm256_load_ps(dst + 96), _mm256_loadu_ps(yt + 1 * ldy + 0));
+                __m256 u1 = _mm256_sub_ps(_mm256_load_ps(dst + 104), _mm256_loadu_ps(yt + 1 * ldy + 8));
+                __m256 v0 = _mm256_sub_ps(_mm256_load_ps(dst + 112), _mm256_loadu_ps(yt + 29 * ldy + 0));
+                __m256 v1 = _mm256_sub_ps(_mm256_load_ps(dst + 120), _mm256_loadu_ps(yt + 29 * ldy + 8));
+                _mm256_store_ps(dst +  96, u0); _mm256_store_ps(dst + 104, u1);
+                _mm256_store_ps(dst + 112, v0); _mm256_store_ps(dst + 120, v1);
+                lo = _mm256_fnmadd_ps(u0, v0, lo); hi = _mm256_fnmadd_ps(u1, v1, hi);
+            }
+            _mm256_store_ps(dst + 128, _mm256_sub_ps(_mm256_load_ps(dst + 128), _mm256_loadu_ps(ys + 4 * ldy + 0)));
+            _mm256_store_ps(dst + 136, _mm256_sub_ps(_mm256_load_ps(dst + 136), _mm256_loadu_ps(ys + 4 * ldy + 8)));
+            ys += 5 * ldy; yt += 2 * ldy; dst += 144;
+        }
+        _mm256_store_ps(dst +  0, _mm256_sub_ps(_mm256_load_ps(dst + 0), _mm256_loadu_ps(ys + 0)));
+        _mm256_store_ps(dst +  8, _mm256_sub_ps(_mm256_load_ps(dst + 8), _mm256_loadu_ps(ys + 8)));
+        _mm256_store_ps(dst + 16, _mm256_sub_ps(_mm256_load_ps(dst + 16), _mm256_loadu_ps(ys + ldy + 0)));
+        _mm256_store_ps(dst + 24, _mm256_sub_ps(_mm256_load_ps(dst + 24), _mm256_loadu_ps(ys + ldy + 8)));
+        _mm256_store_ps(neg_eta + jb * 16 + 0, lo);
+        _mm256_store_ps(neg_eta + jb * 16 + 8, hi);
+    }
+}
+
+static __attribute__((noinline)) void strassen_256(
+    const float * restrict A, int lda, const float * restrict B, int ldb, float * restrict C, int ldc)
+{
+    const float *A11 = A, *A12 = A + 128, *A21 = A + (size_t)128 * lda, *A22 = A21 + 128;
+    const float *B11 = B, *B12 = B + 128, *B21 = B + (size_t)128 * ldb, *B22 = B21 + 128;
+    float *C11 = C, *C12 = C + 128, *C21 = C + (size_t)128 * ldc, *C22 = C21 + 128;
+
+    mat_sub_128_xi(A11, lda, A21, lda, ws.Xb1, ws.xi);
+    sub_packB_128_eta(B22, ldb, B12, ldb, ws.Yb1, ws.neg_eta);
+    run_bp_128_store(ws.Xb1, ws.Yb1, C21, ldc, ws.xi, ws.neg_eta);
+
+    mat_add_128_xi(A21, lda, A22, lda, ws.Xb1, ws.xi);
+    sub_packB_128_eta(B12, ldb, B11, ldb, ws.Yb1, ws.neg_eta);
+    run_bp_128_store(ws.Xb1, ws.Yb1, C22, ldc, ws.xi, ws.neg_eta);
+
+    mat_sub_128_xi(ws.Xb1, 128, A11, lda, ws.Xb1, ws.xi);
+    sub_row_minus_packed_128_eta(B22, ldb, ws.Yb1, ws.neg_eta);
+    run_bp_128_store(ws.Xb1, ws.Yb1, C12, ldc, ws.xi, ws.neg_eta);
+
+    mat_sub_128_xi(A12, lda, ws.Xb1, 128, ws.Xb1, ws.xi);
+    pack_B_128_eta(B22, ldb, ws.Bp128, ws.neg_eta);
+    run_bp_128_store(ws.Xb1, ws.Bp128, C11, ldc, ws.xi, ws.neg_eta);
+
+    copy_A_128_xi(A11, lda, ws.Acopy, ws.xi);
+    pack_B_128_eta(B11, ldb, ws.Bp128, ws.neg_eta);
+    run_bp_128_store(ws.Acopy, ws.Bp128, ws.Xb1, 128, ws.xi, ws.neg_eta);
+
+    for (int i = 0; i < 128; ++i) {
+        const float *x = ws.Xb1 + (size_t)i * 128;
+        float *c11 = C11 + (size_t)i * ldc, *c12 = C12 + (size_t)i * ldc;
+        float *c21 = C21 + (size_t)i * ldc, *c22 = C22 + (size_t)i * ldc;
+        for (int j = 0; j < 128; j += 16) {
+            __m256 u2a = _mm256_add_ps(_mm256_load_ps(x + j),     _mm256_loadu_ps(c12 + j));
+            __m256 u2b = _mm256_add_ps(_mm256_load_ps(x + j + 8), _mm256_loadu_ps(c12 + j + 8));
+            __m256 u3a = _mm256_add_ps(u2a, _mm256_loadu_ps(c21 + j));
+            __m256 u3b = _mm256_add_ps(u2b, _mm256_loadu_ps(c21 + j + 8));
+            __m256 p5a = _mm256_loadu_ps(c22 + j);
+            __m256 p5b = _mm256_loadu_ps(c22 + j + 8);
+            _mm256_storeu_ps(c21 + j,     u3a);
+            _mm256_storeu_ps(c21 + j + 8, u3b);
+            _mm256_storeu_ps(c22 + j,     _mm256_add_ps(u3a, p5a));
+            _mm256_storeu_ps(c22 + j + 8, _mm256_add_ps(u3b, p5b));
+            _mm256_storeu_ps(c12 + j,     _mm256_add_ps(_mm256_add_ps(u2a, p5a), _mm256_loadu_ps(c11 + j)));
+            _mm256_storeu_ps(c12 + j + 8, _mm256_add_ps(_mm256_add_ps(u2b, p5b), _mm256_loadu_ps(c11 + j + 8)));
+        }
+    }
+
+    copy_A_128_xi(A22, lda, ws.Acopy, ws.xi);
+    sub_packed_minus_row_128_eta(ws.Yb1, B21, ldb, ws.neg_eta);
+    run_bp_128_sub(ws.Acopy, ws.Yb1, C21, ldc, ws.xi, ws.neg_eta);
+
+    copy_A_128_xi(A12, lda, ws.Acopy, ws.xi);
+    pack_B_128_eta(B21, ldb, ws.Bp128, ws.neg_eta);
+    run_bp_128_addx(ws.Acopy, ws.Bp128, C11, ldc, ws.xi, ws.neg_eta, ws.Xb1);
+}
+
+#endif
+
+__attribute__((aligned(64)))
+void challenge_gemm(const float * restrict A, const float * restrict B, float * restrict C,
+                    int M, int N, int K) {
+#if defined(__AVX2__) && defined(__FMA__)
+    if (__builtin_expect(((M ^ 256) | (N ^ 256) | (K ^ 256)) == 0, 1)) {
+        strassen_256(A, 256, B, 256, C, 256);
+        return;
+    }
+#endif
+    gemm_fallback(A, B, C, M, N, K);
+}
