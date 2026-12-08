@@ -39,7 +39,10 @@ jobs:
           persist-credentials: false
           fetch-depth: 0
       - name: Identify runner
-        run: lscpu | head -28
+        id: host
+        run: |
+          lscpu | head -28
+          if grep -q 'AMD EPYC 7763' /proc/cpuinfo; then echo "epyc7763=true" >> "$GITHUB_OUTPUT"; fi
       - name: Install numerical reference
         run: python3 -m pip install --quiet numpy
       - name: Check correctness and measure kernels
@@ -61,3 +64,12 @@ jobs:
         with:
           name: benchmark-results
           path: results.json
+      - name: Compare 64×64 buffer alignment on the EPYC 7763
+        if: ${{ !inputs.offsets64 && steps.host.outputs.epyc7763 == 'true' }}
+        run: python3 offsets64.py --target znver3 --output alignment.json
+      - name: Publish EPYC 7763 alignment measurements
+        if: ${{ !inputs.offsets64 && steps.host.outputs.epyc7763 == 'true' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: alignment-7763
+          path: alignment.json
