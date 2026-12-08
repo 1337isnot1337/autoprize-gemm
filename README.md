@@ -4,7 +4,7 @@ Single-threaded C kernels entered by Cinna Davis (`1337isnot1337`) in the AutoPr
 
 ## Official measurements
 
-The table records accepted entries as of December 8, 2026 at 01:33 UTC. AutoPrize ranked the account #2 overall with 57 points. The margin compares official speedups with the highest-ranked other entrant at each size. GFLOP/s uses the competition’s conventional operation count. [Live standings](https://autoprize.org/leaderboards)
+The table records accepted entries as of December 8, 2026 at 01:35 UTC. AutoPrize ranked the account #2 overall with 57 points. The margin compares official speedups with the highest-ranked other entrant at each size. GFLOP/s uses the competition’s conventional operation count. [Live standings](https://autoprize.org/leaderboards)
 
 | Matrix size | GFLOP/s | Speedup over OpenBLAS | Size rank | Margin | Accepted source |
 |---:|---:|---:|---:|---:|---|
@@ -28,7 +28,7 @@ The harness checks fresh signed inputs against a float64 reference, including un
 
 ## Upstream work
 
-The 8 and 64 entries adapt kosters’ AVX2 kernels. The 128 entry builds on rpinho’s combination of ordinary products and Winograd pairs. The 256 entry changes panel packing around kosters’ kernel. The 512 entry changes transform preparation and handles in-place updates in rpinho’s recursive implementation. The 32 entry extends rpinho’s four-row pipeline to five rows and covers the remaining rows with four-row tiles. Entries under `candidates/` are experiments and may score below the accepted entries. [kosters #172](https://autoprize.org/api/submission?id=172) · [kosters #251](https://autoprize.org/api/submission?id=251) · [rpinho #155](https://autoprize.org/api/submission?id=155) · [kosters #231](https://autoprize.org/api/submission?id=231) · [rpinho #381](https://autoprize.org/api/submission?id=381) · [rpinho #356](https://autoprize.org/api/submission?id=356)
+Source headers give the original author and accepted record for each derivative. The small direct kernels build on the register schedules of kosters, rpinho, and tcb_dna. The larger kernels adapt packed panels, Winograd inner products, and seven-product matrix multiplication. Earlier account records and experimental kernels remain available for comparison. [kosters #172](https://autoprize.org/api/submission?id=172) · [tcb_dna #400](https://autoprize.org/api/submission?id=400) · [rpinho #381](https://autoprize.org/api/submission?id=381) · [kosters #251](https://autoprize.org/api/submission?id=251) · [rpinho #155](https://autoprize.org/api/submission?id=155) · [kosters #231](https://autoprize.org/api/submission?id=231) · [rpinho #356](https://autoprize.org/api/submission?id=356) · [tcb_dna #423](https://autoprize.org/api/submission?id=423)
 
 <details>
 <summary>Citing these kernels</summary>
