@@ -10,7 +10,7 @@ on:
           - native
           - znver3
       latest_only:
-        description: Benchmark only the candidates changed in the latest commit
+        description: Benchmark the most recent commit that changed candidates
         type: boolean
         default: false
       runner:
@@ -33,7 +33,7 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           persist-credentials: false
-          fetch-depth: 2
+          fetch-depth: 0
       - name: Identify runner
         run: lscpu | head -28
       - name: Install numerical reference

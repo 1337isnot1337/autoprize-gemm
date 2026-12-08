@@ -112,7 +112,7 @@ def main():
     p.add_argument('--rounds',type=int,default=9)
     p.add_argument('--output',type=Path)
     p.add_argument('--target', choices=('native','znver3'),default='native',help='C compiler architecture target')
-    p.add_argument('--latest-candidates', action='store_true',help='Benchmark candidate files changed in the latest commit')
+    p.add_argument('--latest-candidates', action='store_true',help='Benchmark the most recent commit that changed candidates')
     args=p.parse_args()
     entries=json.loads((ROOT/'entries.json').read_text())
     available=sorted(os.sched_getaffinity(0))
@@ -124,7 +124,8 @@ def main():
     results={}
     changed=None
     if args.latest_candidates:
-        diff=subprocess.check_output(['git','diff','--diff-filter=AMR','--name-only','-z','HEAD^','HEAD','--','candidates'],cwd=ROOT)
+        batch=subprocess.check_output(['git','log','-1','--format=%H','--','candidates'],cwd=ROOT,text=True).strip()
+        diff=subprocess.check_output(['git','diff-tree','--root','--no-commit-id','-r','--diff-filter=AMR','--name-only','-z',batch,'--','candidates'],cwd=ROOT)
         changed={ROOT/os.fsdecode(path) for path in diff.split(b'\0') if path}
     for n in args.sizes:
         candidates=sorted((ROOT/'candidates').glob(f'n{n}-*.c'))

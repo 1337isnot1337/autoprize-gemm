@@ -22,18 +22,18 @@
     "entry": 685,
     "gflops": 109.249,
     "openblas_ratio": 5.0815,
-    "peer_entry": 677,
-    "peer_author": "tcb_dna",
-    "peer_gflops": 109.239,
-    "peer_sha256": "fa0c0b2c5ed57dbdc62bd3af02765dd7a2d290add090b2790a9d44517872eee5",
+    "peer_entry": 692,
+    "peer_author": "runner2",
+    "peer_gflops": 109.174,
+    "peer_sha256": "732de8aacfab0d5b9c72e0aa97ec7d6c41ba7f82bacb25cfdfec326e932a2090",
     "calibration": {
       "entry": 258,
       "gflops": 104.867,
       "sha256": "9625cf29729039ac249d4cca7382a3e12f6322eb276fbab14e10f7fffb9301a7"
     },
     "baseline_gflops": 21.5,
-    "peer_baseline_gflops": 25.205,
-    "peer_openblas_ratio": 4.334
+    "peer_baseline_gflops": 24.734,
+    "peer_openblas_ratio": 4.4139
   },
   "32": {
     "source": "kernels/n32-entry682.c",
@@ -76,18 +76,18 @@
     "entry": 385,
     "gflops": 118.33,
     "openblas_ratio": 1.4394,
-    "peer_entry": 679,
-    "peer_author": "tcb_dna",
-    "peer_gflops": 116.522,
-    "peer_sha256": "ecca4d7e7e493dfc9c1e06feb43ad90441b5de16e8153499b28c51096ff5f74f",
+    "peer_entry": 693,
+    "peer_author": "guillochon",
+    "peer_gflops": 110.463,
+    "peer_sha256": "40a10f84add2394665d23aed0f5c2b06b39d7502e10986e5e8115d08bb61b6e9",
     "calibration": {
       "entry": 292,
       "gflops": 87.55,
       "sha256": "4103fc263508ac44e84a77c6c48ddfbff34d7bdecc394227f7d2afc079c15946"
     },
     "baseline_gflops": 82.209,
-    "peer_baseline_gflops": 82.274,
-    "peer_openblas_ratio": 1.4163
+    "peer_baseline_gflops": 77.677,
+    "peer_openblas_ratio": 1.4221
   },
   "256": {
     "source": "kernels/n256-entry525.c",
@@ -112,17 +112,17 @@
     "entry": 674,
     "gflops": 113.043,
     "openblas_ratio": 1.2633,
-    "peer_entry": 663,
-    "peer_author": "runner2",
-    "peer_gflops": 122.997,
-    "peer_sha256": "a95722727dae3eb8aedb27cdd61d65b5708ae3c7080a641d699cab1988b0ac20",
+    "peer_entry": 695,
+    "peer_author": "tcb_dna",
+    "peer_gflops": 119.329,
+    "peer_sha256": "15632b0579c09c85f7056201c6adb63f88d1cbdeb819962454573d58f728f47a",
     "calibration": {
       "entry": 273,
       "gflops": 105.77,
       "sha256": "6eb6e5abe8d437252950efd83de67ceb0219be8da599a7cb34fbe740a52fe2b4"
     },
     "baseline_gflops": 89.485,
-    "peer_baseline_gflops": 97.587,
-    "peer_openblas_ratio": 1.2604
+    "peer_baseline_gflops": 89.485,
+    "peer_openblas_ratio": 1.3335
   }
 }
