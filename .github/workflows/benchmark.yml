@@ -1,10 +1,19 @@
 name: FP32 kernel benchmark
-on: [workflow_dispatch]
+on:
+  workflow_dispatch:
+    inputs:
+      runner:
+        description: Standard GitHub-hosted Linux image
+        type: choice
+        default: ubuntu-24.04
+        options:
+          - ubuntu-24.04
+          - ubuntu-22.04
 permissions:
   contents: read
 jobs:
   benchmark:
-    runs-on: ubuntu-24.04
+    runs-on: ${{ inputs.runner }}
     timeout-minutes: 10
     env:
       OPENBLAS_NUM_THREADS: '1'
