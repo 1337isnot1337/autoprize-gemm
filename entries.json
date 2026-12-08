@@ -1,39 +1,45 @@
 {
   "8": {
-    "source": "kernels/n8-entry426.c",
-    "entry": 426,
-    "gflops": 95.721,
-    "openblas_ratio": 10.9161,
-    "peer_entry": 400,
-    "peer_author": "tcb_dna",
-    "peer_gflops": 96.647,
-    "peer_sha256": "3bc0d1bb61b638a7d7a1303a633420db286ea9330d34867cd9178ae5a4d82c4c",
+    "source": "kernels/n8-entry684.c",
+    "entry": 684,
+    "gflops": 102.312,
+    "openblas_ratio": 14.2059,
+    "peer_entry": 675,
+    "peer_author": "froid",
+    "peer_gflops": 102.374,
+    "peer_sha256": "30afe7adab03a42f151d308bcae9c3700346ea20156b3573175f18c179e3be7f",
     "calibration": {
       "entry": 257,
       "gflops": 54.191,
       "sha256": "c20c9de5b433509f00bb952a8d6b45e5f7c5e29140d11eecb23c9f8d3c179c68"
-    }
+    },
+    "baseline_gflops": 7.202,
+    "peer_baseline_gflops": 7.548,
+    "peer_openblas_ratio": 13.5638
   },
   "16": {
-    "source": "kernels/n16-entry289.c",
-    "entry": 289,
-    "gflops": 112.756,
-    "openblas_ratio": 4.1889,
-    "peer_entry": 607,
-    "peer_author": "froid",
-    "peer_gflops": 112.487,
-    "peer_sha256": "9fc8f202f5a50dc935d892f91a018d91384d519860c68fd1afb21650ef86d8c7",
+    "source": "kernels/n16-entry685.c",
+    "entry": 685,
+    "gflops": 109.249,
+    "openblas_ratio": 5.0815,
+    "peer_entry": 677,
+    "peer_author": "tcb_dna",
+    "peer_gflops": 109.239,
+    "peer_sha256": "fa0c0b2c5ed57dbdc62bd3af02765dd7a2d290add090b2790a9d44517872eee5",
     "calibration": {
       "entry": 258,
       "gflops": 104.867,
       "sha256": "9625cf29729039ac249d4cca7382a3e12f6322eb276fbab14e10f7fffb9301a7"
-    }
+    },
+    "baseline_gflops": 21.5,
+    "peer_baseline_gflops": 25.205,
+    "peer_openblas_ratio": 4.334
   },
   "32": {
-    "source": "kernels/n32-entry512.c",
-    "entry": 512,
-    "gflops": 112.357,
-    "openblas_ratio": 2.2556,
+    "source": "kernels/n32-entry682.c",
+    "entry": 682,
+    "gflops": 95.296,
+    "openblas_ratio": 2.3665,
     "peer_entry": 633,
     "peer_author": "runner2",
     "peer_gflops": 113.181,
@@ -42,7 +48,10 @@
       "entry": 259,
       "gflops": 99.629,
       "sha256": "08ec91eb8066b4eb487fe69408ea19b0f27ea4f5921701f78cbc11a4be2924ed"
-    }
+    },
+    "baseline_gflops": 40.269,
+    "peer_baseline_gflops": 49.812,
+    "peer_openblas_ratio": 2.2721
   },
   "64": {
     "source": "kernels/n64-entry332.c",
@@ -57,51 +66,63 @@
       "entry": 260,
       "gflops": 77.241,
       "sha256": "d2be0ed816fc91632aad6d23524a3a774cd8b031a04a12fd783287893713f88b"
-    }
+    },
+    "baseline_gflops": 67.445,
+    "peer_baseline_gflops": 67.445,
+    "peer_openblas_ratio": 1.7183
   },
   "128": {
     "source": "kernels/n128-entry385.c",
     "entry": 385,
     "gflops": 118.33,
     "openblas_ratio": 1.4394,
-    "peer_entry": 155,
-    "peer_author": "rpinho",
-    "peer_gflops": 116.18,
-    "peer_sha256": "fef46e3caf56622fae19fd46b82c7a3dbd050a194fc5d3b83dc6e121ae2eb5bd",
+    "peer_entry": 679,
+    "peer_author": "tcb_dna",
+    "peer_gflops": 116.522,
+    "peer_sha256": "ecca4d7e7e493dfc9c1e06feb43ad90441b5de16e8153499b28c51096ff5f74f",
     "calibration": {
       "entry": 292,
       "gflops": 87.55,
       "sha256": "4103fc263508ac44e84a77c6c48ddfbff34d7bdecc394227f7d2afc079c15946"
-    }
+    },
+    "baseline_gflops": 82.209,
+    "peer_baseline_gflops": 82.274,
+    "peer_openblas_ratio": 1.4163
   },
   "256": {
     "source": "kernels/n256-entry525.c",
     "entry": 525,
     "gflops": 118.628,
     "openblas_ratio": 1.2624,
-    "peer_entry": 533,
-    "peer_author": "kosters",
-    "peer_gflops": 116.844,
-    "peer_sha256": "689e6165b53f44108ccfe107eb6ef9f5d85e6fa934e5ba9e580ee02f3dbdf677",
+    "peer_entry": 680,
+    "peer_author": "tcb_dna",
+    "peer_gflops": 117.741,
+    "peer_sha256": "c09141768224568121bd8ee49b7466fdfa30dddc10864454bcafc1ba8c895c20",
     "calibration": {
       "entry": 302,
       "gflops": 95.27,
       "sha256": "592cd8ec3164110ff8c146974699fe76c61e7cc7bd1717d4d3a10d6cc4009486"
-    }
+    },
+    "baseline_gflops": 93.966,
+    "peer_baseline_gflops": 91.309,
+    "peer_openblas_ratio": 1.2895
   },
   "512": {
-    "source": "kernels/n512-entry540.c",
-    "entry": 540,
-    "gflops": 122.916,
-    "openblas_ratio": 1.2596,
-    "peer_entry": 472,
-    "peer_author": "kosters",
-    "peer_gflops": 122.82,
-    "peer_sha256": "c665929686b378935982868b659d2b824629aad629ec36002e2d7f3a9a3e765d",
+    "source": "kernels/n512-entry674.c",
+    "entry": 674,
+    "gflops": 113.043,
+    "openblas_ratio": 1.2633,
+    "peer_entry": 663,
+    "peer_author": "runner2",
+    "peer_gflops": 122.997,
+    "peer_sha256": "a95722727dae3eb8aedb27cdd61d65b5708ae3c7080a641d699cab1988b0ac20",
     "calibration": {
       "entry": 273,
       "gflops": 105.77,
       "sha256": "6eb6e5abe8d437252950efd83de67ceb0219be8da599a7cb34fbe740a52fe2b4"
-    }
+    },
+    "baseline_gflops": 89.485,
+    "peer_baseline_gflops": 97.587,
+    "peer_openblas_ratio": 1.2604
   }
 }

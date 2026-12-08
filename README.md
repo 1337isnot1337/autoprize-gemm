@@ -4,17 +4,17 @@ Single-threaded C kernels entered by Cinna Davis (`1337isnot1337`) in the AutoPr
 
 ## Official measurements
 
-The table records accepted entries as of December 8, 2026 at 03:00 UTC. AutoPrize ranked the account #1 overall with 63 points. The margin compares official speedups with the highest-ranked other entrant at each size. GFLOP/s uses the competition’s conventional operation count. [Live standings](https://autoprize.org/leaderboards)
+The table records accepted entries as of December 8, 2026 at 03:15 UTC. AutoPrize ranked the account #1 overall with 66 points. The margin compares official speedups with the highest-ranked other entrant at each size. The judge records an OpenBLAS baseline for each submission. At 512, entry #540 used 97.587 GFLOP/s and entry #674 used 89.485 GFLOP/s. Each entry’s published ratio determines its rank. [Live standings](https://autoprize.org/leaderboards) · [Per-entry measurements](entries.json)
 
 | Matrix size | GFLOP/s | Speedup over OpenBLAS | Size rank | Margin | Accepted source |
 |---:|---:|---:|---:|---:|---|
-| 8 | 95.721 | 10.9161× | 3 | -0.96% | [#426](https://autoprize.org/api/submission?id=426) |
-| 16 | 112.756 | 4.1889× | 1 | +0.24% | [#289](https://autoprize.org/api/submission?id=289) |
-| 32 | 112.357 | 2.2556× | 3 | -0.73% | [#512](https://autoprize.org/api/submission?id=512) |
+| 8 | 102.312 | 14.2059× | 1 | +4.73% | [#684](https://autoprize.org/api/submission?id=684) |
+| 16 | 109.249 | 5.0815× | 1 | +17.25% | [#685](https://autoprize.org/api/submission?id=685) |
+| 32 | 95.296 | 2.3665× | 1 | +4.15% | [#682](https://autoprize.org/api/submission?id=682) |
 | 64 | 114.235 | 1.6937× | 4 | -1.43% | [#332](https://autoprize.org/api/submission?id=332) |
-| 128 | 118.330 | 1.4394× | 1 | +1.85% | [#385](https://autoprize.org/api/submission?id=385) |
-| 256 | 118.628 | 1.2624× | 1 | +1.52% | [#525](https://autoprize.org/api/submission?id=525) |
-| 512 | 122.916 | 1.2596× | 1 | +0.08% | [#540](https://autoprize.org/api/submission?id=540) |
+| 128 | 118.330 | 1.4394× | 1 | +1.63% | [#385](https://autoprize.org/api/submission?id=385) |
+| 256 | 118.628 | 1.2624× | 2 | -2.10% | [#525](https://autoprize.org/api/submission?id=525) |
+| 512 | 113.043 | 1.2633× | 1 | +0.23% | [#674](https://autoprize.org/api/submission?id=674) |
 
 ## Reproduce a comparison
 
