@@ -24,6 +24,8 @@ On x86-64 Linux with AVX2 and FMA, install Python, NumPy and a C compiler. To be
 OPENBLAS_NUM_THREADS=1 python3 bench.py --sizes 32 128 --output results.json
 ```
 
+The optional `--target znver3` flag selects GCC’s Zen 3 code generation. The runner’s actual processor is included in the results.
+
 The harness checks fresh signed inputs against a float64 reference, including unaligned buffers, NaN-initialized output, rectangular fallback and zero inner dimension. It pins one CPU and interleaves timing trials. Each size includes the account entry, a peer’s accepted entry, an earlier account entry, and any matching experimental C files in `candidates/`. The JSON output gives the CPU, compiler, median GFLOP/s and paired speed relative to the peer. Peer and historical sources are fetched from their official records and checked against recorded SHA-256 hashes. [Benchmark manifest](entries.json) · [GitHub Actions runs](https://github.com/1337isnot1337/autoprize-gemm/actions/workflows/benchmark.yml)
 
 ## Upstream work

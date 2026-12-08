@@ -45,9 +45,9 @@ def public_source(entry, name, size, digest):
         raise ValueError(f'Public source changed for {entry}')
     return code
 
-def compile_entry(name, source, directory):
+def compile_entry(name, source, directory, target):
     libpath = directory / (name + '.so')
-    subprocess.run(['cc','-std=gnu11','-O3','-march=native','-ffast-math','-fPIC','-shared',
+    subprocess.run(['cc','-std=gnu11','-O3',f'-march={target}','-ffast-math','-fPIC','-shared',
                     '-x','c','-','-o',str(libpath)], input=source+TIMER.encode(), check=True)
     lib = ct.CDLL(str(libpath))
     lib.challenge_gemm.argtypes = [ct.c_void_p]*3 + [ct.c_int]*3
@@ -79,13 +79,13 @@ def check(lib, size):
             sample = a,b,c
     return sample
 
-def benchmark(n, entry, rounds, directory, candidates):
+def benchmark(n, entry, rounds, directory, candidates, target):
     cpath = ROOT / entry['source']
     sources = {'account':cpath.read_bytes(), 'peer':public_source(entry['peer_entry'],entry['peer_author'],n,entry['peer_sha256'])}
     older = entry['calibration']
     sources['earlier_account_entry'] = public_source(older['entry'], '1337isnot1337', n, older['sha256'])
     sources.update({p.stem:p.read_bytes() for p in candidates})
-    libraries = {name:compile_entry(name,source,directory) for name,source in sources.items()}
+    libraries = {name:compile_entry(name,source,directory,target) for name,source in sources.items()}
     for name,lib in libraries.items():
         try:
             a,b,c = check(lib,n)
@@ -111,6 +111,7 @@ def main():
     p.add_argument('--sizes',nargs='+',type=int,default=[8,16,32,64,128,256,512])
     p.add_argument('--rounds',type=int,default=9)
     p.add_argument('--output',type=Path)
+    p.add_argument('--target', choices=('native','znver3'),default='native',help='C compiler architecture target')
     p.add_argument('--latest-candidates', action='store_true',help='Benchmark candidate files changed in the latest commit')
     args=p.parse_args()
     entries=json.loads((ROOT/'entries.json').read_text())
@@ -118,7 +119,7 @@ def main():
     os.sched_setaffinity(0,{available[0]})
     cpu=next(l.split(':',1)[1].strip() for l in Path('/proc/cpuinfo').read_text().splitlines() if l.startswith('model name'))
     machine={'cpu':cpu,'compiler':subprocess.check_output(['cc','--version'],text=True).splitlines()[0],
-             'kernel':platform.release(),'cpu_affinity':available[0]}
+             'target':args.target,'kernel':platform.release(),'cpu_affinity':available[0]}
     print(json.dumps(machine),flush=True)
     results={}
     changed=None
@@ -132,7 +133,7 @@ def main():
             if not candidates:
                 continue
         with tempfile.TemporaryDirectory() as tmp:
-            results[n]=benchmark(n,entries[str(n)],args.rounds,Path(tmp),candidates)
+            results[n]=benchmark(n,entries[str(n)],args.rounds,Path(tmp),candidates,args.target)
         print(n,json.dumps(results[n]),flush=True)
     if args.output: args.output.write_text(json.dumps({'machine':machine,'results':results},indent=2)+'\n')
 if __name__=='__main__':main()

@@ -2,6 +2,13 @@ name: FP32 kernel benchmark
 on:
   workflow_dispatch:
     inputs:
+      target:
+        description: C compiler architecture target
+        type: choice
+        default: native
+        options:
+          - native
+          - znver3
       latest_only:
         description: Benchmark only the candidates changed in the latest commit
         type: boolean
@@ -33,11 +40,12 @@ jobs:
         run: python3 -m pip install --quiet numpy
       - name: Check correctness and measure kernels
         env:
+          CPU_TARGET: ${{ inputs.target }}
           LATEST_ONLY: ${{ inputs.latest_only }}
         run: |
           args=()
           if [[ "$LATEST_ONLY" == "true" ]]; then args+=(--latest-candidates); fi
-          python3 bench.py --output results.json "${args[@]}"
+          python3 bench.py --output results.json --target "$CPU_TARGET" "${args[@]}"
       - name: Publish benchmark measurements
         uses: actions/upload-artifact@v4
         with:
