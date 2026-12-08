@@ -1,9 +1,9 @@
 {
   "8": {
-    "source": "kernels/n8-entry412.c",
-    "entry": 412,
-    "gflops": 95.311,
-    "openblas_ratio": 10.8694,
+    "source": "kernels/n8-entry426.c",
+    "entry": 426,
+    "gflops": 95.721,
+    "openblas_ratio": 10.9161,
     "peer_entry": 400,
     "peer_author": "tcb_dna",
     "peer_gflops": 96.647,
@@ -94,10 +94,10 @@
     "entry": 389,
     "gflops": 116.528,
     "openblas_ratio": 1.1941,
-    "peer_entry": 356,
-    "peer_author": "rpinho",
-    "peer_gflops": 115.444,
-    "peer_sha256": "c1ea6cf67540a6a7c2e2fcdef35dc8e6ba53ed1186b17d673ba70db0cf56cdf4",
+    "peer_entry": 423,
+    "peer_author": "tcb_dna",
+    "peer_gflops": 116.173,
+    "peer_sha256": "94bc7b532ca54ea25c2604e83ea0c9c7dd50351466ae668e59f31b57d707aac4",
     "calibration": {
       "entry": 273,
       "gflops": 105.77,

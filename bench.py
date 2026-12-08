@@ -79,12 +79,12 @@ def check(lib, size):
             sample = a,b,c
     return sample
 
-def benchmark(n, entry, rounds, directory):
+def benchmark(n, entry, rounds, directory, candidates):
     cpath = ROOT / entry['source']
     sources = {'account':cpath.read_bytes(), 'peer':public_source(entry['peer_entry'],entry['peer_author'],n,entry['peer_sha256'])}
     older = entry['calibration']
     sources['earlier_account_entry'] = public_source(older['entry'], '1337isnot1337', n, older['sha256'])
-    sources.update({p.stem:p.read_bytes() for p in sorted((ROOT/'candidates').glob(f'n{n}-*.c'))})
+    sources.update({p.stem:p.read_bytes() for p in candidates})
     libraries = {name:compile_entry(name,source,directory) for name,source in sources.items()}
     for name,lib in libraries.items():
         try:
@@ -111,6 +111,7 @@ def main():
     p.add_argument('--sizes',nargs='+',type=int,default=[8,16,32,64,128,256,512])
     p.add_argument('--rounds',type=int,default=9)
     p.add_argument('--output',type=Path)
+    p.add_argument('--latest-candidates', action='store_true',help='Benchmark candidate files changed in the latest commit')
     args=p.parse_args()
     entries=json.loads((ROOT/'entries.json').read_text())
     available=sorted(os.sched_getaffinity(0))
@@ -120,9 +121,18 @@ def main():
              'kernel':platform.release(),'cpu_affinity':available[0]}
     print(json.dumps(machine),flush=True)
     results={}
+    changed=None
+    if args.latest_candidates:
+        diff=subprocess.check_output(['git','diff','--diff-filter=AMR','--name-only','-z','HEAD^','HEAD','--','candidates'],cwd=ROOT)
+        changed={ROOT/os.fsdecode(path) for path in diff.split(b'\0') if path}
     for n in args.sizes:
+        candidates=sorted((ROOT/'candidates').glob(f'n{n}-*.c'))
+        if changed is not None:
+            candidates=[source for source in candidates if source in changed]
+            if not candidates:
+                continue
         with tempfile.TemporaryDirectory() as tmp:
-            results[n]=benchmark(n,entries[str(n)],args.rounds,Path(tmp))
+            results[n]=benchmark(n,entries[str(n)],args.rounds,Path(tmp),candidates)
         print(n,json.dumps(results[n]),flush=True)
     if args.output: args.output.write_text(json.dumps({'machine':machine,'results':results},indent=2)+'\n')
 if __name__=='__main__':main()

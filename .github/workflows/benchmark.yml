@@ -2,6 +2,10 @@ name: FP32 kernel benchmark
 on:
   workflow_dispatch:
     inputs:
+      latest_only:
+        description: Benchmark only the candidates changed in the latest commit
+        type: boolean
+        default: false
       runner:
         description: Standard GitHub-hosted Linux image
         type: choice
@@ -22,12 +26,18 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           persist-credentials: false
+          fetch-depth: 2
       - name: Identify runner
         run: lscpu | head -28
       - name: Install numerical reference
         run: python3 -m pip install --quiet numpy
       - name: Check correctness and measure kernels
-        run: python3 bench.py --output results.json
+        env:
+          LATEST_ONLY: ${{ inputs.latest_only }}
+        run: |
+          args=()
+          if [[ "$LATEST_ONLY" == "true" ]]; then args+=(--latest-candidates); fi
+          python3 bench.py --output results.json "${args[@]}"
       - name: Publish benchmark measurements
         uses: actions/upload-artifact@v4
         with:
