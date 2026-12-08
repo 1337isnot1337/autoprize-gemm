@@ -96,6 +96,7 @@ def benchmark(n, entry, rounds, directory, candidates, target, live):
     older = entry['calibration']
     sources['earlier_account_entry'] = public_source(older['entry'], '1337isnot1337', n, older['sha256'])
     sources.update({p.stem:p.read_bytes() for p in candidates})
+    controls['candidate_sha256'] = {p.stem:hashlib.sha256(sources[p.stem]).hexdigest() for p in candidates}
     libraries = {name:compile_entry(name,source,directory,target) for name,source in sources.items()}
     for name,lib in libraries.items():
         try:
