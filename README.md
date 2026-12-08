@@ -4,7 +4,7 @@ Single-threaded C kernels entered by Cinna Davis (`1337isnot1337`) in the AutoPr
 
 ## Official measurements
 
-The table records accepted entries as of December 8, 2026 at 02:07 UTC. AutoPrize ranked the account #1 overall with 62 points. The margin compares official speedups with the highest-ranked other entrant at each size. GFLOP/s uses the competition’s conventional operation count. [Live standings](https://autoprize.org/leaderboards)
+The table records accepted entries as of December 8, 2026 at 02:21 UTC. AutoPrize ranked the account #1 overall with 65 points. The margin compares official speedups with the highest-ranked other entrant at each size. GFLOP/s uses the competition’s conventional operation count. [Live standings](https://autoprize.org/leaderboards)
 
 | Matrix size | GFLOP/s | Speedup over OpenBLAS | Size rank | Margin | Accepted source |
 |---:|---:|---:|---:|---:|---|
@@ -13,8 +13,8 @@ The table records accepted entries as of December 8, 2026 at 02:07 UTC. AutoPriz
 | 32 | 112.357 | 2.2556× | 2 | -0.17% | [#512](https://autoprize.org/api/submission?id=512) |
 | 64 | 114.235 | 1.6937× | 3 | -1.43% | [#332](https://autoprize.org/api/submission?id=332) |
 | 128 | 118.330 | 1.4394× | 1 | +1.85% | [#385](https://autoprize.org/api/submission?id=385) |
-| 256 | 112.499 | 1.1972× | 3 | -3.54% | [#474](https://autoprize.org/api/submission?id=474) |
-| 512 | 120.544 | 1.2353× | 2 | -1.85% | [#476](https://autoprize.org/api/submission?id=476) |
+| 256 | 118.628 | 1.2624× | 1 | +1.52% | [#525](https://autoprize.org/api/submission?id=525) |
+| 512 | 122.916 | 1.2596× | 1 | +0.08% | [#540](https://autoprize.org/api/submission?id=540) |
 
 ## Reproduce a comparison
 
@@ -30,7 +30,9 @@ The harness checks fresh signed inputs against a float64 reference, including un
 
 ## Upstream work
 
-Source headers give the original author and accepted record for each derivative. The small direct kernels build on the register schedules of kosters, rpinho, and tcb_dna. The larger kernels adapt packed panels, Winograd inner products, and seven-product matrix multiplication. Earlier account records and experimental kernels remain available for comparison. [kosters #172](https://autoprize.org/api/submission?id=172) · [tcb_dna #400](https://autoprize.org/api/submission?id=400) · [rpinho #381](https://autoprize.org/api/submission?id=381) · [kosters #251](https://autoprize.org/api/submission?id=251) · [rpinho #155](https://autoprize.org/api/submission?id=155) · [kosters #231](https://autoprize.org/api/submission?id=231) · [rpinho #356](https://autoprize.org/api/submission?id=356) · [tcb_dna #423](https://autoprize.org/api/submission?id=423)
+Source headers give the original author and accepted record for each derivative. The small direct kernels build on the register schedules of kosters, rpinho, and tcb_dna. The larger kernels adapt packed panels, Winograd inner products, and seven-product matrix multiplication. The 32×32 successor pipeline extends rpinho #449. The four-row depth layout in #525 extends tcb_dna #456, and the 512×512 version in #540 also uses the outer recursion from kosters #472. These two entries stream one right panel at a time. Their generated headers incorrectly describe this as zero panels. The earlier entry named “Davis / Claude vector dot pairs 128” also credits the wrong account for #155. Its upstream author is rpinho. [rpinho #449](https://autoprize.org/api/submission?id=449) · [tcb_dna #456](https://autoprize.org/api/submission?id=456) · [kosters #472](https://autoprize.org/api/submission?id=472) · [rpinho #155](https://autoprize.org/api/submission?id=155)
+
+Earlier account records and experimental kernels remain available for comparison. [kosters #172](https://autoprize.org/api/submission?id=172) · [tcb_dna #400](https://autoprize.org/api/submission?id=400) · [rpinho #381](https://autoprize.org/api/submission?id=381) · [kosters #251](https://autoprize.org/api/submission?id=251) · [rpinho #155](https://autoprize.org/api/submission?id=155) · [kosters #231](https://autoprize.org/api/submission?id=231) · [rpinho #356](https://autoprize.org/api/submission?id=356) · [tcb_dna #423](https://autoprize.org/api/submission?id=423)
 
 <details>
 <summary>Citing these kernels</summary>
