@@ -18,12 +18,22 @@ import numpy as np
 ROOT = Path(__file__).resolve().parent
 TIMER = """
 #include <time.h>
-double timed_calls(const float *a,const float *b,float *c,int n,int reps) {
-    struct timespec first,last;
+static double elapsed(struct timespec first,struct timespec last) {
+    return (last.tv_sec-first.tv_sec)+(last.tv_nsec-first.tv_nsec)*1e-9;
+}
+double paired_clock_calls(const float *a,const float *b,float *c,int n,int reps,double *cpu_seconds) {
+    struct timespec first,last,cpu_first,cpu_last;
+    clock_gettime(CLOCK_THREAD_CPUTIME_ID,&cpu_first);
     clock_gettime(CLOCK_MONOTONIC_RAW,&first);
     for(int i=0;i<reps;++i) challenge_gemm(a,b,c,n,n,n);
     clock_gettime(CLOCK_MONOTONIC_RAW,&last);
-    return (last.tv_sec-first.tv_sec)+(last.tv_nsec-first.tv_nsec)*1e-9;
+    clock_gettime(CLOCK_THREAD_CPUTIME_ID,&cpu_last);
+    *cpu_seconds=elapsed(cpu_first,cpu_last);
+    return elapsed(first,last);
+}
+double timed_calls(const float *a,const float *b,float *c,int n,int reps) {
+    double cpu_seconds;
+    return paired_clock_calls(a,b,c,n,reps,&cpu_seconds);
 }
 """
 
@@ -55,6 +65,8 @@ def compile_entry(name, source, directory, target):
     lib.challenge_gemm.argtypes = [ct.c_void_p]*3 + [ct.c_int]*3
     lib.timed_calls.argtypes = [ct.c_void_p]*3 + [ct.c_int]*2
     lib.timed_calls.restype = ct.c_double
+    lib.paired_clock_calls.argtypes = lib.timed_calls.argtypes + [ct.POINTER(ct.c_double)]
+    lib.paired_clock_calls.restype = ct.c_double
     return lib
 
 def buffer(shape, offset):
