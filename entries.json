@@ -75,10 +75,10 @@
     }
   },
   "256": {
-    "source": "kernels/n256-entry357.c",
-    "entry": 357,
-    "gflops": 107.391,
-    "openblas_ratio": 1.1429,
+    "source": "kernels/n256-entry474.c",
+    "entry": 474,
+    "gflops": 112.499,
+    "openblas_ratio": 1.1972,
     "peer_entry": 456,
     "peer_author": "tcb_dna",
     "peer_gflops": 116.621,
@@ -90,14 +90,14 @@
     }
   },
   "512": {
-    "source": "kernels/n512-entry389.c",
-    "entry": 389,
-    "gflops": 116.528,
-    "openblas_ratio": 1.1941,
-    "peer_entry": 451,
-    "peer_author": "rpinho",
-    "peer_gflops": 120.18,
-    "peer_sha256": "059a26fb2d3bb6e77179696e8545fab4d9cfb2aa502f9e52f833adbc68738550",
+    "source": "kernels/n512-entry476.c",
+    "entry": 476,
+    "gflops": 120.544,
+    "openblas_ratio": 1.2353,
+    "peer_entry": 472,
+    "peer_author": "kosters",
+    "peer_gflops": 122.82,
+    "peer_sha256": "c665929686b378935982868b659d2b824629aad629ec36002e2d7f3a9a3e765d",
     "calibration": {
       "entry": 273,
       "gflops": 105.77,
