@@ -1,0 +1,94 @@
+{
+  "256": {
+    "ordinary": {
+      "entry_525": 1.1229397872284027e-06,
+      "conditioned": 1.1229397872284027e-06
+    },
+    "reciprocal_-110": {
+      "entry_525": "nonfinite",
+      "conditioned": 1.1229397872284027e-06
+    },
+    "reciprocal_-16": {
+      "entry_525": 964.7499904569405,
+      "conditioned": 1.1229397872284027e-06
+    },
+    "reciprocal_-8": {
+      "entry_525": 0.044486045891597326,
+      "conditioned": 1.1229397872284027e-06
+    },
+    "reciprocal_8": {
+      "entry_525": 0.04314803321207737,
+      "conditioned": 1.1229397872284027e-06
+    },
+    "reciprocal_16": {
+      "entry_525": 670.5911238083357,
+      "conditioned": 1.1229397872284027e-06
+    },
+    "reciprocal_110": {
+      "entry_525": "nonfinite",
+      "conditioned": 1.1229397872284027e-06
+    },
+    "blocked_depth_110": {
+      "entry_525": "nonfinite",
+      "conditioned": 4.3036203969260137e-08
+    },
+    "disjoint": {
+      "entry_525": 7.867813110351562e-06,
+      "conditioned": 0.0
+    },
+    "exact_cancellation": {
+      "entry_525": 4.38690185546875e-05,
+      "conditioned": 3.637978807091713e-12
+    },
+    "large_exact_cancellation": {
+      "entry_525": "nonfinite",
+      "conditioned": 0.0
+    }
+  },
+  "512": {
+    "ordinary": {
+      "entry_540": 2.5528829954074487e-06,
+      "conditioned": 2.5528829954074487e-06
+    },
+    "reciprocal_-110": {
+      "entry_540": "nonfinite",
+      "conditioned": 2.5528829954074487e-06
+    },
+    "reciprocal_-16": {
+      "entry_540": 2783.584843825544,
+      "conditioned": 2.5528829954074487e-06
+    },
+    "reciprocal_-8": {
+      "entry_540": 0.11825307971662219,
+      "conditioned": 2.5528829954074487e-06
+    },
+    "reciprocal_8": {
+      "entry_540": 0.10491702274428387,
+      "conditioned": 2.5528829954074487e-06
+    },
+    "reciprocal_16": {
+      "entry_540": 2113.5292770966385,
+      "conditioned": 2.5528829954074487e-06
+    },
+    "reciprocal_110": {
+      "entry_540": "nonfinite",
+      "conditioned": 2.5528829954074487e-06
+    },
+    "blocked_depth_110": {
+      "entry_540": "nonfinite",
+      "conditioned": 3.627480281881722e-08
+    },
+    "disjoint": {
+      "entry_540": 4.76837158203125e-05,
+      "conditioned": 0.0
+    },
+    "exact_cancellation": {
+      "entry_540": 0.0002307891845703125,
+      "conditioned": 1.3642420526593924e-11
+    },
+    "large_exact_cancellation": {
+      "entry_540": "nonfinite",
+      "conditioned": 0.0
+    }
+  }
+}

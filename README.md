@@ -4,14 +4,14 @@ Single-threaded C kernels entered by Cinna Davis (`1337isnot1337`) in the AutoPr
 
 ## Official measurements
 
-The table records accepted entries as of December 8, 2026 at 02:21 UTC. AutoPrize ranked the account #1 overall with 65 points. The margin compares official speedups with the highest-ranked other entrant at each size. GFLOP/s uses the competition’s conventional operation count. [Live standings](https://autoprize.org/leaderboards)
+The table records accepted entries as of December 8, 2026 at 03:00 UTC. AutoPrize ranked the account #1 overall with 63 points. The margin compares official speedups with the highest-ranked other entrant at each size. GFLOP/s uses the competition’s conventional operation count. [Live standings](https://autoprize.org/leaderboards)
 
 | Matrix size | GFLOP/s | Speedup over OpenBLAS | Size rank | Margin | Accepted source |
 |---:|---:|---:|---:|---:|---|
 | 8 | 95.721 | 10.9161× | 3 | -0.96% | [#426](https://autoprize.org/api/submission?id=426) |
-| 16 | 112.756 | 4.1889× | 1 | +0.29% | [#289](https://autoprize.org/api/submission?id=289) |
-| 32 | 112.357 | 2.2556× | 2 | -0.17% | [#512](https://autoprize.org/api/submission?id=512) |
-| 64 | 114.235 | 1.6937× | 3 | -1.43% | [#332](https://autoprize.org/api/submission?id=332) |
+| 16 | 112.756 | 4.1889× | 1 | +0.24% | [#289](https://autoprize.org/api/submission?id=289) |
+| 32 | 112.357 | 2.2556× | 3 | -0.73% | [#512](https://autoprize.org/api/submission?id=512) |
+| 64 | 114.235 | 1.6937× | 4 | -1.43% | [#332](https://autoprize.org/api/submission?id=332) |
 | 128 | 118.330 | 1.4394× | 1 | +1.85% | [#385](https://autoprize.org/api/submission?id=385) |
 | 256 | 118.628 | 1.2624× | 1 | +1.52% | [#525](https://autoprize.org/api/submission?id=525) |
 | 512 | 122.916 | 1.2596× | 1 | +0.08% | [#540](https://autoprize.org/api/submission?id=540) |
@@ -31,6 +31,8 @@ The harness checks fresh signed inputs against a float64 reference, including un
 ## Accuracy under rescaling
 
 The larger recorded entries use Winograd inner products with separate row and column corrections. We tested the same dense FP32 product before and after multiplying A by 256 and dividing B by 256. On an Intel i7-9700F, with a float64 reference and GCC 13.3, the maximum absolute error divided by the reference maximum was 0.0081 at 64×64 (#332), 0.011 at 128×128 (#385), 0.030 at 256×256 (#525), and 0.13 at 512×512 (#540). The unscaled errors for those entries ranged from 2.2×10⁻⁷ to 2.7×10⁻⁶. The 8×8, 16×16, and 32×32 entries gave the same errors after rescaling. [Experiment and reproduction](numerics/README.md)
+
+The conditioned 256×256 and 512×512 variants passed blocked reciprocal scaling through 2¹¹⁰ and a large exact-cancellation test. On eleven fresh ordinary matrix pairs, they retained 97.44% and 97.65% of the earlier kernels’ throughput on the same Intel CPU. [Sources, numerical results and timing samples](numerics/conditioned/README.md)
 
 ## Upstream work
 
