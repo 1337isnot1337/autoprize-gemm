@@ -1,0 +1,107 @@
+{
+  "8": {
+    "source": "kernels/n8-entry318.c",
+    "entry": 318,
+    "gflops": 95.192,
+    "openblas_ratio": 10.8557,
+    "peer_entry": 172,
+    "peer_author": "kosters",
+    "peer_gflops": 95.725,
+    "peer_sha256": "4fe3778d21d7ded89a4c9160ef09babda426e514921c66aa0a2d2d0fa97199fa",
+    "calibration": {
+      "entry": 257,
+      "gflops": 54.191,
+      "sha256": "c20c9de5b433509f00bb952a8d6b45e5f7c5e29140d11eecb23c9f8d3c179c68"
+    }
+  },
+  "16": {
+    "source": "kernels/n16-entry289.c",
+    "entry": 289,
+    "gflops": 112.756,
+    "openblas_ratio": 4.1889,
+    "peer_entry": 101,
+    "peer_author": "kosters",
+    "peer_gflops": 112.431,
+    "peer_sha256": "bd2d07732ef339d6d0d9778c48d541850599bb02f1e9bc5397ac2e5a3b9cf4e3",
+    "calibration": {
+      "entry": 258,
+      "gflops": 104.867,
+      "sha256": "9625cf29729039ac249d4cca7382a3e12f6322eb276fbab14e10f7fffb9301a7"
+    }
+  },
+  "32": {
+    "source": "kernels/n32-entry384.c",
+    "entry": 384,
+    "gflops": 104.991,
+    "openblas_ratio": 2.1077,
+    "peer_entry": 134,
+    "peer_author": "kosters",
+    "peer_gflops": 112.245,
+    "peer_sha256": "8fba08c19dfeaf9bd18939e224194f275f4c5821b2e0874477bf534279b39d15",
+    "calibration": {
+      "entry": 259,
+      "gflops": 99.629,
+      "sha256": "08ec91eb8066b4eb487fe69408ea19b0f27ea4f5921701f78cbc11a4be2924ed"
+    }
+  },
+  "64": {
+    "source": "kernels/n64-entry332.c",
+    "entry": 332,
+    "gflops": 114.235,
+    "openblas_ratio": 1.6937,
+    "peer_entry": 251,
+    "peer_author": "kosters",
+    "peer_gflops": 115.889,
+    "peer_sha256": "064b01975b00a58c313db34f585a8c3503958cec3a563fe647ca7f764c36825e",
+    "calibration": {
+      "entry": 260,
+      "gflops": 77.241,
+      "sha256": "d2be0ed816fc91632aad6d23524a3a774cd8b031a04a12fd783287893713f88b"
+    }
+  },
+  "128": {
+    "source": "kernels/n128-entry385.c",
+    "entry": 385,
+    "gflops": 118.33,
+    "openblas_ratio": 1.4394,
+    "peer_entry": 155,
+    "peer_author": "rpinho",
+    "peer_gflops": 116.18,
+    "peer_sha256": "fef46e3caf56622fae19fd46b82c7a3dbd050a194fc5d3b83dc6e121ae2eb5bd",
+    "calibration": {
+      "entry": 292,
+      "gflops": 87.55,
+      "sha256": "4103fc263508ac44e84a77c6c48ddfbff34d7bdecc394227f7d2afc079c15946"
+    }
+  },
+  "256": {
+    "source": "kernels/n256-entry357.c",
+    "entry": 357,
+    "gflops": 107.391,
+    "openblas_ratio": 1.1429,
+    "peer_entry": 231,
+    "peer_author": "kosters",
+    "peer_gflops": 110.265,
+    "peer_sha256": "ee52459f0341322c71a816693167ac7e55b3eaa10bf6384d8c1a0775d62a7296",
+    "calibration": {
+      "entry": 302,
+      "gflops": 95.27,
+      "sha256": "592cd8ec3164110ff8c146974699fe76c61e7cc7bd1717d4d3a10d6cc4009486"
+    }
+  },
+  "512": {
+    "source": "kernels/n512-entry389.c",
+    "entry": 389,
+    "gflops": 116.528,
+    "openblas_ratio": 1.1941,
+    "peer_entry": 356,
+    "peer_author": "rpinho",
+    "peer_gflops": 115.444,
+    "peer_sha256": "c1ea6cf67540a6a7c2e2fcdef35dc8e6ba53ed1186b17d673ba70db0cf56cdf4",
+    "calibration": {
+      "entry": 273,
+      "gflops": 105.77,
+      "sha256": "6eb6e5abe8d437252950efd83de67ceb0219be8da599a7cb34fbe740a52fe2b4"
+    }
+  }
+}

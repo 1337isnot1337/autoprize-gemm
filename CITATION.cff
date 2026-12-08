@@ -1,0 +1,10 @@
+cff-version: 1.2.0
+message: "If you use these results, please cite Cinna Davis, https://itsdavis.com/, and the specific repository, kernel or AutoPrize source record you used. Credit the original author and source of any adapted kernel."
+title: "AutoPrize FP32 kernels"
+type: software
+authors:
+  - family-names: Davis
+    given-names: Cinna
+    website: https://itsdavis.com/
+repository-code: https://github.com/1337isnot1337/autoprize-gemm
+url: https://github.com/1337isnot1337/autoprize-gemm

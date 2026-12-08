@@ -1,0 +1,128 @@
+"""Compare FP32 kernels on fresh data and record paired local measurements."""
+import argparse
+import ctypes as ct
+import hashlib
+import json
+import os
+import platform
+import random
+import statistics
+import subprocess
+import tempfile
+import time
+import urllib.request
+from pathlib import Path
+
+import numpy as np
+
+ROOT = Path(__file__).resolve().parent
+TIMER = """
+#include <time.h>
+double timed_calls(const float *a,const float *b,float *c,int n,int reps) {
+    struct timespec first,last;
+    clock_gettime(CLOCK_MONOTONIC_RAW,&first);
+    for(int i=0;i<reps;++i) challenge_gemm(a,b,c,n,n,n);
+    clock_gettime(CLOCK_MONOTONIC_RAW,&last);
+    return (last.tv_sec-first.tv_sec)+(last.tv_nsec-first.tv_nsec)*1e-9;
+}
+"""
+
+def public_source(entry, name, size, digest):
+    url = f'https://autoprize.org/api/submission?id={int(entry)}'
+    for attempt in range(3):
+        try:
+            with urllib.request.urlopen(url, timeout=15) as response:
+                record = json.load(response)
+            break
+        except (OSError, ValueError):
+            if attempt == 2:
+                raise
+            time.sleep(2**attempt)
+    if (record['id'], record['author'], record['size'], record['status']) != (entry, name, size, 'accepted'):
+        raise ValueError(f'Unexpected AutoPrize record {entry}')
+    code = record['code'].encode()
+    if hashlib.sha256(code).hexdigest() != digest:
+        raise ValueError(f'Public source changed for {entry}')
+    return code
+
+def compile_entry(name, source, directory):
+    libpath = directory / (name + '.so')
+    subprocess.run(['cc','-std=gnu11','-O3','-march=native','-ffast-math','-fPIC','-shared',
+                    '-x','c','-','-o',str(libpath)], input=source+TIMER.encode(), check=True)
+    lib = ct.CDLL(str(libpath))
+    lib.challenge_gemm.argtypes = [ct.c_void_p]*3 + [ct.c_int]*3
+    lib.timed_calls.argtypes = [ct.c_void_p]*3 + [ct.c_int]*2
+    lib.timed_calls.restype = ct.c_double
+    return lib
+
+def buffer(shape, offset):
+    sz = int(np.prod(shape))
+    storage = np.empty(sz+32, dtype=np.float32)
+    start = (-storage.ctypes.data//4)%16 + offset
+    return storage[start:start+sz].reshape(shape)
+
+def check(lib, size):
+    rng = np.random.default_rng(1946+size)
+    sample = None
+    for m,n,k,off in [(size,size,size,0),(size,size,size,1),(7,5,11,1),(3,5,0,0)]:
+        a,b,c = buffer((m,k),off),buffer((k,n),off),buffer((m,n),off)
+        for _ in range(2):
+            a[:] = rng.uniform(-1,1,a.shape)
+            b[:] = rng.uniform(-1,1,b.shape)
+            c.fill(np.nan)
+            lib.challenge_gemm(a.ctypes.data,b.ctypes.data,c.ctypes.data,m,n,k)
+            ref = a.astype(np.float64) @ b.astype(np.float64)
+            error = np.max(np.abs(c-ref))/max(1.0,float(np.max(np.abs(ref))))
+            if not error < 8e-5:
+                raise ValueError(f'Failed at {m}x{n}x{k}, offset {off}: {error}')
+        if (m,n,k,off) == (size,size,size,0):
+            sample = a,b,c
+    return sample
+
+def benchmark(n, entry, rounds, directory):
+    cpath = ROOT / entry['source']
+    sources = {'account':cpath.read_bytes(), 'peer':public_source(entry['peer_entry'],entry['peer_author'],n,entry['peer_sha256'])}
+    older = entry['calibration']
+    sources['earlier_account_entry'] = public_source(older['entry'], '1337isnot1337', n, older['sha256'])
+    sources.update({p.stem:p.read_bytes() for p in sorted((ROOT/'candidates').glob(f'n{n}-*.c'))})
+    libraries = {name:compile_entry(name,source,directory) for name,source in sources.items()}
+    for name,lib in libraries.items():
+        try:
+            a,b,c = check(lib,n)
+        except ValueError as exc:
+            raise ValueError(f'{name}: {exc}') from exc
+    args = [a.ctypes.data,b.ctypes.data,c.ctypes.data,n]
+    reps = max(3, min(500000, 500000000//(2*n**3)))
+    metrics = {name:[] for name in libraries}
+    paired = {name:[] for name in libraries}
+    order = list(libraries)
+    rng = random.Random(721+n)
+    for _ in range(rounds):
+        rng.shuffle(order)
+        speeds = {name:2*n**3*reps/libraries[name].timed_calls(*args,reps)*1e-9 for name in order}
+        for name,value in speeds.items():
+            metrics[name].append(value)
+            paired[name].append(value/speeds['peer'])
+    return {name:{'gflops':round(statistics.median(values),3),'relative_to_peer':round(statistics.median(paired[name]),4)}
+            for name,values in metrics.items()}
+
+def main():
+    p=argparse.ArgumentParser()
+    p.add_argument('--sizes',nargs='+',type=int,default=[8,16,32,64,128,256,512])
+    p.add_argument('--rounds',type=int,default=9)
+    p.add_argument('--output',type=Path)
+    args=p.parse_args()
+    entries=json.loads((ROOT/'entries.json').read_text())
+    available=sorted(os.sched_getaffinity(0))
+    os.sched_setaffinity(0,{available[0]})
+    cpu=next(l.split(':',1)[1].strip() for l in Path('/proc/cpuinfo').read_text().splitlines() if l.startswith('model name'))
+    machine={'cpu':cpu,'compiler':subprocess.check_output(['cc','--version'],text=True).splitlines()[0],
+             'kernel':platform.release(),'cpu_affinity':available[0]}
+    print(json.dumps(machine),flush=True)
+    results={}
+    for n in args.sizes:
+        with tempfile.TemporaryDirectory() as tmp:
+            results[n]=benchmark(n,entries[str(n)],args.rounds,Path(tmp))
+        print(n,json.dumps(results[n]),flush=True)
+    if args.output: args.output.write_text(json.dumps({'machine':machine,'results':results},indent=2)+'\n')
+if __name__=='__main__':main()

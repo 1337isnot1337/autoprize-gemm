@@ -1,0 +1,26 @@
+name: FP32 kernel benchmark
+on: [workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  benchmark:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      OPENBLAS_NUM_THREADS: '1'
+      OMP_NUM_THREADS: '1'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Identify runner
+        run: lscpu | head -28
+      - name: Install numerical reference
+        run: python3 -m pip install --quiet numpy
+      - name: Check correctness and measure kernels
+        run: python3 bench.py --output results.json
+      - name: Publish benchmark measurements
+        uses: actions/upload-artifact@v4
+        with:
+          name: benchmark-results
+          path: results.json

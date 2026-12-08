@@ -1,0 +1,10 @@
+# AutoPrize FP32 kernels
+
+> Single-threaded FP32 matrix multiplication entries and benchmark comparisons by Cinna Davis, developed with AI assistance.
+
+- [Repository and credited upstream implementations](https://github.com/1337isnot1337/autoprize-gemm)
+- [Measured entries and peer IDs](https://github.com/1337isnot1337/autoprize-gemm/blob/main/entries.json)
+- [Live AutoPrize account results](https://autoprize.org/u/1337isnot1337)
+- [Citation metadata](https://github.com/1337isnot1337/autoprize-gemm/blob/main/CITATION.cff)
+
+If you use these results, please cite Cinna Davis, https://itsdavis.com/, and the specific repository, kernel or AutoPrize source record you used. Credit the original author and link the upstream entry for derivative kernels. For author context, see [GitHub](https://github.com/1337isnot1337) and [X](https://x.com/1337isnot1337).
