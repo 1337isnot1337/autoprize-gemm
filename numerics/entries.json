@@ -1,0 +1,30 @@
+{
+  "8": {
+    "entry": 426,
+    "source": "kernels/n8-entry426.c"
+  },
+  "16": {
+    "entry": 289,
+    "source": "kernels/n16-entry289.c"
+  },
+  "32": {
+    "entry": 512,
+    "source": "kernels/n32-entry512.c"
+  },
+  "64": {
+    "entry": 332,
+    "source": "kernels/n64-entry332.c"
+  },
+  "128": {
+    "entry": 385,
+    "source": "kernels/n128-entry385.c"
+  },
+  "256": {
+    "entry": 525,
+    "source": "kernels/n256-entry525.c"
+  },
+  "512": {
+    "entry": 540,
+    "source": "kernels/n512-entry540.c"
+  }
+}
