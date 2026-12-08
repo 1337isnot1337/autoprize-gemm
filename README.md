@@ -4,17 +4,17 @@ Single-threaded C kernels entered by Cinna Davis (`1337isnot1337`) in the AutoPr
 
 ## Official measurements
 
-The table records accepted entries as of December 8, 2026 at 03:17 UTC. AutoPrize ranked the account #1 overall with 64 points. The margin compares official speedups with the highest-ranked other entrant at each size. The judge records an OpenBLAS baseline for each submission. At 512, entry #540 used 97.587 GFLOP/s and entry #674 used 89.485 GFLOP/s. Each entry’s published ratio determines its rank. [Live standings](https://autoprize.org/leaderboards) · [Per-entry measurements](entries.json)
+The table records accepted entries as of December 8, 2026 at 03:41 UTC. AutoPrize ranked the account #4 overall with 44 points. The margin compares official speedups with the highest-ranked other entrant at each size. The judge records an OpenBLAS baseline for each submission and can revise earlier measurements. Entry #685 initially received 5.0815×, then its public record changed to 4.3333×. Each entry’s current published ratio determines its rank. [Live standings](https://autoprize.org/leaderboards) · [Per-entry measurements](entries.json)
 
 | Matrix size | GFLOP/s | Speedup over OpenBLAS | Size rank | Margin | Accepted source |
 |---:|---:|---:|---:|---:|---|
-| 8 | 102.312 | 14.2059× | 1 | +4.73% | [#684](https://autoprize.org/api/submission?id=684) |
-| 16 | 109.249 | 5.0815× | 1 | +15.12% | [#685](https://autoprize.org/api/submission?id=685) |
-| 32 | 95.296 | 2.3665× | 1 | +4.15% | [#682](https://autoprize.org/api/submission?id=682) |
-| 64 | 114.235 | 1.6937× | 4 | -1.43% | [#332](https://autoprize.org/api/submission?id=332) |
-| 128 | 118.330 | 1.4394× | 1 | +1.22% | [#385](https://autoprize.org/api/submission?id=385) |
-| 256 | 118.628 | 1.2624× | 2 | -2.10% | [#525](https://autoprize.org/api/submission?id=525) |
-| 512 | 113.043 | 1.2633× | 3 | -5.26% | [#674](https://autoprize.org/api/submission?id=674) |
+| 8 | 102.443 | 12.2540× | 3 | -0.61% | [#681](https://autoprize.org/api/submission?id=681) |
+| 16 | 109.224 | 4.3334× | 9 | -0.04% | [#776](https://autoprize.org/api/submission?id=776) |
+| 32 | 110.282 | 2.2139× | 3 | -9.41% | [#581](https://autoprize.org/api/submission?id=581) |
+| 64 | 113.239 | 1.6790× | 2 | -2.51% | [#365](https://autoprize.org/api/submission?id=365) |
+| 128 | 107.861 | 1.3120× | 5 | -7.34% | [#508](https://autoprize.org/api/submission?id=508) |
+| 256 | 108.254 | 1.2096× | 7 | -4.84% | [#525](https://autoprize.org/api/submission?id=525) |
+| 512 | 117.678 | 1.3151× | 4 | -4.11% | [#540](https://autoprize.org/api/submission?id=540) |
 
 ## Reproduce a comparison
 
@@ -24,7 +24,7 @@ On x86-64 Linux with AVX2 and FMA, install Python, NumPy and a C compiler. To be
 OPENBLAS_NUM_THREADS=1 python3 bench.py --sizes 32 128 --output results.json
 ```
 
-The optional `--target znver3` flag selects GCC’s Zen 3 code generation. The runner’s actual processor is included in the results.
+GitHub Actions uses `--live-leaders` to fetch the highest-ranked other entrant and the account’s best entry for each size at the start of a run. The JSON artifact records both entry IDs and SHA-256 hashes. The command above replays the pinned manifest. Use `--target znver3` for GCC’s Zen 3 code generation. Every run records the actual processor.
 
 The harness checks fresh signed inputs against a float64 reference, including unaligned buffers, NaN-initialized output, rectangular fallback and zero inner dimension. It pins one CPU and interleaves timing trials. Each size includes the account entry, a peer’s accepted entry, an earlier account entry, and any matching experimental C files in `candidates/`. The JSON output gives the CPU, compiler, median GFLOP/s and paired speed relative to the peer. Peer and historical sources are fetched from their official records and checked against recorded SHA-256 hashes. [Benchmark manifest](entries.json) · [GitHub Actions runs](https://github.com/1337isnot1337/autoprize-gemm/actions/workflows/benchmark.yml)
 

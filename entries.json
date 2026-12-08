@@ -1,121 +1,121 @@
 {
   "8": {
-    "source": "kernels/n8-entry684.c",
-    "entry": 684,
-    "gflops": 102.312,
-    "openblas_ratio": 14.2059,
-    "peer_entry": 675,
-    "peer_author": "froid",
-    "peer_gflops": 102.374,
-    "peer_sha256": "30afe7adab03a42f151d308bcae9c3700346ea20156b3573175f18c179e3be7f",
+    "source": "kernels/n8-entry681.c",
+    "entry": 681,
+    "gflops": 102.443,
+    "openblas_ratio": 12.254,
+    "peer_entry": 718,
+    "peer_author": "kosters",
+    "peer_gflops": 93.056,
+    "peer_sha256": "4fe3778d21d7ded89a4c9160ef09babda426e514921c66aa0a2d2d0fa97199fa",
     "calibration": {
       "entry": 257,
       "gflops": 54.191,
       "sha256": "c20c9de5b433509f00bb952a8d6b45e5f7c5e29140d11eecb23c9f8d3c179c68"
     },
-    "baseline_gflops": 7.202,
+    "baseline_gflops": 8.36,
     "peer_baseline_gflops": 7.548,
-    "peer_openblas_ratio": 13.5638
+    "peer_openblas_ratio": 12.3292
   },
   "16": {
-    "source": "kernels/n16-entry685.c",
-    "entry": 685,
-    "gflops": 109.249,
-    "openblas_ratio": 5.0815,
-    "peer_entry": 692,
-    "peer_author": "runner2",
-    "peer_gflops": 109.174,
-    "peer_sha256": "732de8aacfab0d5b9c72e0aa97ec7d6c41ba7f82bacb25cfdfec326e932a2090",
+    "source": "kernels/n16-entry776.c",
+    "entry": 776,
+    "gflops": 109.224,
+    "openblas_ratio": 4.3334,
+    "peer_entry": 504,
+    "peer_author": "mustafa najm",
+    "peer_gflops": 109.269,
+    "peer_sha256": "5e1390923dc591742cff5a9ac9a255723e3562cadd8c04243d097304fab5d9e0",
     "calibration": {
       "entry": 258,
       "gflops": 104.867,
       "sha256": "9625cf29729039ac249d4cca7382a3e12f6322eb276fbab14e10f7fffb9301a7"
     },
-    "baseline_gflops": 21.5,
-    "peer_baseline_gflops": 24.734,
-    "peer_openblas_ratio": 4.4139
+    "baseline_gflops": 25.205,
+    "peer_baseline_gflops": 25.205,
+    "peer_openblas_ratio": 4.3352
   },
   "32": {
-    "source": "kernels/n32-entry682.c",
-    "entry": 682,
-    "gflops": 95.296,
-    "openblas_ratio": 2.3665,
-    "peer_entry": 633,
-    "peer_author": "runner2",
-    "peer_gflops": 113.181,
-    "peer_sha256": "0202af46d817b3f578188ac4db62b3d6276276082a8c80e160b6375ad5599b8e",
+    "source": "kernels/n32-entry581.c",
+    "entry": 581,
+    "gflops": 110.282,
+    "openblas_ratio": 2.2139,
+    "peer_entry": 759,
+    "peer_author": "froid",
+    "peer_gflops": 116.5,
+    "peer_sha256": "5c8b29702930778cdbe97a52e9be199e1449b346ba1a2913c3fa86a704240a7a",
     "calibration": {
       "entry": 259,
       "gflops": 99.629,
       "sha256": "08ec91eb8066b4eb487fe69408ea19b0f27ea4f5921701f78cbc11a4be2924ed"
     },
-    "baseline_gflops": 40.269,
-    "peer_baseline_gflops": 49.812,
-    "peer_openblas_ratio": 2.2721
+    "baseline_gflops": 49.812,
+    "peer_baseline_gflops": 47.669,
+    "peer_openblas_ratio": 2.4439
   },
   "64": {
-    "source": "kernels/n64-entry332.c",
-    "entry": 332,
-    "gflops": 114.235,
-    "openblas_ratio": 1.6937,
-    "peer_entry": 251,
-    "peer_author": "kosters",
-    "peer_gflops": 115.889,
-    "peer_sha256": "064b01975b00a58c313db34f585a8c3503958cec3a563fe647ca7f764c36825e",
+    "source": "kernels/n64-entry365.c",
+    "entry": 365,
+    "gflops": 113.239,
+    "openblas_ratio": 1.679,
+    "peer_entry": 143,
+    "peer_author": "mustafa najm",
+    "peer_gflops": 116.495,
+    "peer_sha256": "dfd383eeded7587a03b7ec82fa6f4de99d684709be34eb680b3b1d9fe9f4acc4",
     "calibration": {
       "entry": 260,
       "gflops": 77.241,
       "sha256": "d2be0ed816fc91632aad6d23524a3a774cd8b031a04a12fd783287893713f88b"
     },
     "baseline_gflops": 67.445,
-    "peer_baseline_gflops": 67.445,
-    "peer_openblas_ratio": 1.7183
+    "peer_baseline_gflops": 67.642,
+    "peer_openblas_ratio": 1.7222
   },
   "128": {
-    "source": "kernels/n128-entry385.c",
-    "entry": 385,
-    "gflops": 118.33,
-    "openblas_ratio": 1.4394,
-    "peer_entry": 693,
-    "peer_author": "guillochon",
-    "peer_gflops": 110.463,
-    "peer_sha256": "40a10f84add2394665d23aed0f5c2b06b39d7502e10986e5e8115d08bb61b6e9",
+    "source": "kernels/n128-entry508.c",
+    "entry": 508,
+    "gflops": 107.861,
+    "openblas_ratio": 1.312,
+    "peer_entry": 751,
+    "peer_author": "runner2",
+    "peer_gflops": 116.49,
+    "peer_sha256": "ac385fc637936c2fd411f970bc19bb5a7d61879d8b344b518b4e2b162325ae8c",
     "calibration": {
       "entry": 292,
       "gflops": 87.55,
       "sha256": "4103fc263508ac44e84a77c6c48ddfbff34d7bdecc394227f7d2afc079c15946"
     },
     "baseline_gflops": 82.209,
-    "peer_baseline_gflops": 77.677,
-    "peer_openblas_ratio": 1.4221
+    "peer_baseline_gflops": 82.274,
+    "peer_openblas_ratio": 1.4159
   },
   "256": {
     "source": "kernels/n256-entry525.c",
     "entry": 525,
-    "gflops": 118.628,
-    "openblas_ratio": 1.2624,
-    "peer_entry": 680,
-    "peer_author": "tcb_dna",
-    "peer_gflops": 117.741,
-    "peer_sha256": "c09141768224568121bd8ee49b7466fdfa30dddc10864454bcafc1ba8c895c20",
+    "gflops": 108.254,
+    "openblas_ratio": 1.2096,
+    "peer_entry": 774,
+    "peer_author": "guillochon",
+    "peer_gflops": 113.763,
+    "peer_sha256": "8ef11902183b45c3dc18dbe49c6d34b0877a7f5a03a3a2875049c1e42d43b421",
     "calibration": {
       "entry": 302,
       "gflops": 95.27,
       "sha256": "592cd8ec3164110ff8c146974699fe76c61e7cc7bd1717d4d3a10d6cc4009486"
     },
-    "baseline_gflops": 93.966,
-    "peer_baseline_gflops": 91.309,
-    "peer_openblas_ratio": 1.2895
+    "baseline_gflops": 89.497,
+    "peer_baseline_gflops": 89.497,
+    "peer_openblas_ratio": 1.2711
   },
   "512": {
-    "source": "kernels/n512-entry674.c",
-    "entry": 674,
-    "gflops": 113.043,
-    "openblas_ratio": 1.2633,
-    "peer_entry": 695,
+    "source": "kernels/n512-entry540.c",
+    "entry": 540,
+    "gflops": 117.678,
+    "openblas_ratio": 1.3151,
+    "peer_entry": 755,
     "peer_author": "tcb_dna",
-    "peer_gflops": 119.329,
-    "peer_sha256": "15632b0579c09c85f7056201c6adb63f88d1cbdeb819962454573d58f728f47a",
+    "peer_gflops": 122.732,
+    "peer_sha256": "a05413e50ffbbc94c4f19dd2a4ef6b10a912c334a2f26ea53326d67265fe9ed8",
     "calibration": {
       "entry": 273,
       "gflops": 105.77,
@@ -123,6 +123,6 @@
     },
     "baseline_gflops": 89.485,
     "peer_baseline_gflops": 89.485,
-    "peer_openblas_ratio": 1.3335
+    "peer_openblas_ratio": 1.3715
   }
 }

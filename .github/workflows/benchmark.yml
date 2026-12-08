@@ -50,7 +50,7 @@ jobs:
         run: |
           args=()
           if [[ "$LATEST_ONLY" == "true" ]]; then args+=(--latest-candidates); fi
-          python3 bench.py --output results.json --target "$CPU_TARGET" "${args[@]}"
+          python3 bench.py --live-leaders --output results.json --target "$CPU_TARGET" "${args[@]}"
       - name: Measure size-64 buffer alignment
         if: ${{ inputs.offsets64 }}
         env:

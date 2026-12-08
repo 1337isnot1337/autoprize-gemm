@@ -27,21 +27,23 @@ double timed_calls(const float *a,const float *b,float *c,int n,int reps) {
 }
 """
 
-def public_source(entry, name, size, digest):
-    url = f'https://autoprize.org/api/submission?id={int(entry)}'
+def fetch_public(path):
+    url = 'https://autoprize.org' + path
     for attempt in range(3):
         try:
             with urllib.request.urlopen(url, timeout=15) as response:
-                record = json.load(response)
-            break
+                return json.load(response)
         except (OSError, ValueError):
             if attempt == 2:
                 raise
             time.sleep(2**attempt)
+
+def public_source(entry, name, size, digest=None):
+    record = fetch_public(f'/api/submission?id={int(entry)}')
     if (record['id'], record['author'], record['size'], record['status']) != (entry, name, size, 'accepted'):
         raise ValueError(f'Unexpected AutoPrize record {entry}')
     code = record['code'].encode()
-    if hashlib.sha256(code).hexdigest() != digest:
+    if digest is not None and hashlib.sha256(code).hexdigest() != digest:
         raise ValueError(f'Public source changed for {entry}')
     return code
 
@@ -79,9 +81,18 @@ def check(lib, size):
             sample = a,b,c
     return sample
 
-def benchmark(n, entry, rounds, directory, candidates, target):
-    cpath = ROOT / entry['source']
-    sources = {'account':cpath.read_bytes(), 'peer':public_source(entry['peer_entry'],entry['peer_author'],n,entry['peer_sha256'])}
+def benchmark(n, entry, rounds, directory, candidates, target, live):
+    if live:
+        rows = sorted(live[str(n)], key=lambda row: row['position'])
+        peer = next(row for row in rows if row['author'] != '1337isnot1337')
+        account = next(row for row in rows if row['author'] == '1337isnot1337')
+        sources = {label:public_source(row['id'],row['author'],n) for label,row in [('peer',peer),('account',account)]}
+        controls = {'peer_entry':peer['id'], 'peer_author':peer['author'], 'account_entry':account['id']}
+    else:
+        sources = {'account':(ROOT/entry['source']).read_bytes(), 'peer':public_source(entry['peer_entry'],entry['peer_author'],n,entry['peer_sha256'])}
+        controls = {key:entry[key] for key in ('peer_entry','peer_author')}
+        controls['account_entry'] = entry['entry']
+    controls.update({key+'_sha256':hashlib.sha256(source).hexdigest() for key,source in sources.items()})
     older = entry['calibration']
     sources['earlier_account_entry'] = public_source(older['entry'], '1337isnot1337', n, older['sha256'])
     sources.update({p.stem:p.read_bytes() for p in candidates})
@@ -103,8 +114,8 @@ def benchmark(n, entry, rounds, directory, candidates, target):
         for name,value in speeds.items():
             metrics[name].append(value)
             paired[name].append(value/speeds['peer'])
-    return {name:{'gflops':round(statistics.median(values),3),'relative_to_peer':round(statistics.median(paired[name]),4)}
-            for name,values in metrics.items()}
+    return ({name:{'gflops':round(statistics.median(values),3),'relative_to_peer':round(statistics.median(paired[name]),4)}
+             for name,values in metrics.items()}, controls)
 
 def main():
     p=argparse.ArgumentParser()
@@ -113,6 +124,7 @@ def main():
     p.add_argument('--output',type=Path)
     p.add_argument('--target', choices=('native','znver3'),default='native',help='C compiler architecture target')
     p.add_argument('--latest-candidates', action='store_true',help='Benchmark the most recent commit that changed candidates')
+    p.add_argument('--live-leaders', action='store_true',help='Fetch current leader and account sources from the live standings')
     args=p.parse_args()
     entries=json.loads((ROOT/'entries.json').read_text())
     available=sorted(os.sched_getaffinity(0))
@@ -122,6 +134,8 @@ def main():
              'target':args.target,'kernel':platform.release(),'cpu_affinity':available[0]}
     print(json.dumps(machine),flush=True)
     results={}
+    controls={}
+    live=fetch_public('/api/standings')['sizes'] if args.live_leaders else None
     changed=None
     if args.latest_candidates:
         batch=subprocess.check_output(['git','log','-1','--format=%H','--','candidates'],cwd=ROOT,text=True).strip()
@@ -134,7 +148,7 @@ def main():
             if not candidates:
                 continue
         with tempfile.TemporaryDirectory() as tmp:
-            results[n]=benchmark(n,entries[str(n)],args.rounds,Path(tmp),candidates,args.target)
+            results[n],controls[n]=benchmark(n,entries[str(n)],args.rounds,Path(tmp),candidates,args.target,live)
         print(n,json.dumps(results[n]),flush=True)
-    if args.output: args.output.write_text(json.dumps({'machine':machine,'results':results},indent=2)+'\n')
+    if args.output: args.output.write_text(json.dumps({'machine':machine,'controls':controls,'results':results},indent=2)+'\n')
 if __name__=='__main__':main()
