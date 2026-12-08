@@ -4,17 +4,17 @@ Single-threaded C kernels entered by Cinna Davis (`1337isnot1337`) in the AutoPr
 
 ## Official measurements
 
-The table records accepted entries as of December 8, 2026 at 00:55 UTC. AutoPrize awarded the account 58 points and third overall at that snapshot. GFLOP/s uses the competition’s conventional operation count, including for kernels using fast multiplication algorithms. [Live standings](https://autoprize.org/leaderboards)
+The table records accepted entries as of December 8, 2026 at 01:18 UTC. AutoPrize ranked the account #2 overall with 58 points. The margin compares official speedups with the highest-ranked other entrant at each size. GFLOP/s uses the competition’s conventional operation count. [Live standings](https://autoprize.org/leaderboards)
 
-| Matrix size | GFLOP/s | Speedup over OpenBLAS | Size rank | Accepted source |
-|---:|---:|---:|---:|---|
-| 8 | 95.192 | 10.8557× | 3 | [#318](https://autoprize.org/api/submission?id=318) |
-| 16 | 112.756 | 4.1889× | 1 | [#289](https://autoprize.org/api/submission?id=289) |
-| 32 | 104.991 | 2.1077× | 7 | [#384](https://autoprize.org/api/submission?id=384) |
-| 64 | 114.235 | 1.6937× | 2 | [#332](https://autoprize.org/api/submission?id=332) |
-| 128 | 118.330 | 1.4394× | 1 | [#385](https://autoprize.org/api/submission?id=385) |
-| 256 | 107.391 | 1.1429× | 4 | [#357](https://autoprize.org/api/submission?id=357) |
-| 512 | 116.528 | 1.1941× | 1 | [#389](https://autoprize.org/api/submission?id=389) |
+| Matrix size | GFLOP/s | Speedup over OpenBLAS | Size rank | Margin | Accepted source |
+|---:|---:|---:|---:|---:|---|
+| 8 | 95.311 | 10.8694× | 4 | -1.38% | [#412](https://autoprize.org/api/submission?id=412) |
+| 16 | 112.756 | 4.1889× | 1 | +0.29% | [#289](https://autoprize.org/api/submission?id=289) |
+| 32 | 108.665 | 2.1815× | 6 | -3.19% | [#410](https://autoprize.org/api/submission?id=410) |
+| 64 | 114.235 | 1.6937× | 2 | -1.43% | [#332](https://autoprize.org/api/submission?id=332) |
+| 128 | 118.330 | 1.4394× | 1 | +1.85% | [#385](https://autoprize.org/api/submission?id=385) |
+| 256 | 107.391 | 1.1429× | 4 | -2.60% | [#357](https://autoprize.org/api/submission?id=357) |
+| 512 | 116.528 | 1.1941× | 1 | +0.94% | [#389](https://autoprize.org/api/submission?id=389) |
 
 ## Reproduce a comparison
 
@@ -28,7 +28,7 @@ The harness checks fresh signed inputs against a float64 reference, including un
 
 ## Upstream work
 
-The 8 and 64 entries adapt kosters’ AVX2 kernels. The 128 entry builds on rpinho’s combination of ordinary products and Winograd pairs. The 256 entry changes panel packing around kosters’ kernel. The 512 entry changes transform preparation and handles in-place updates in rpinho’s recursive implementation. The 32 entry reuses the account’s 16×16 instruction schedule inside a seven-product algorithm. Entries under `candidates/` are experiments and may score below the accepted entries. [kosters #172](https://autoprize.org/api/submission?id=172) · [kosters #251](https://autoprize.org/api/submission?id=251) · [rpinho #155](https://autoprize.org/api/submission?id=155) · [kosters #231](https://autoprize.org/api/submission?id=231) · [rpinho #356](https://autoprize.org/api/submission?id=356)
+The 8 and 64 entries adapt kosters’ AVX2 kernels. The 128 entry builds on rpinho’s combination of ordinary products and Winograd pairs. The 256 entry changes panel packing around kosters’ kernel. The 512 entry changes transform preparation and handles in-place updates in rpinho’s recursive implementation. The 32 entry extends rpinho’s four-row pipeline to five rows and covers the remaining rows with four-row tiles. Entries under `candidates/` are experiments and may score below the accepted entries. [kosters #172](https://autoprize.org/api/submission?id=172) · [kosters #251](https://autoprize.org/api/submission?id=251) · [rpinho #155](https://autoprize.org/api/submission?id=155) · [kosters #231](https://autoprize.org/api/submission?id=231) · [rpinho #381](https://autoprize.org/api/submission?id=381) · [rpinho #356](https://autoprize.org/api/submission?id=356)
 
 <details>
 <summary>Citing these kernels</summary>

@@ -1,13 +1,13 @@
 {
   "8": {
-    "source": "kernels/n8-entry318.c",
-    "entry": 318,
-    "gflops": 95.192,
-    "openblas_ratio": 10.8557,
-    "peer_entry": 172,
-    "peer_author": "kosters",
-    "peer_gflops": 95.725,
-    "peer_sha256": "4fe3778d21d7ded89a4c9160ef09babda426e514921c66aa0a2d2d0fa97199fa",
+    "source": "kernels/n8-entry412.c",
+    "entry": 412,
+    "gflops": 95.311,
+    "openblas_ratio": 10.8694,
+    "peer_entry": 400,
+    "peer_author": "tcb_dna",
+    "peer_gflops": 96.647,
+    "peer_sha256": "3bc0d1bb61b638a7d7a1303a633420db286ea9330d34867cd9178ae5a4d82c4c",
     "calibration": {
       "entry": 257,
       "gflops": 54.191,
@@ -30,10 +30,10 @@
     }
   },
   "32": {
-    "source": "kernels/n32-entry384.c",
-    "entry": 384,
-    "gflops": 104.991,
-    "openblas_ratio": 2.1077,
+    "source": "kernels/n32-entry410.c",
+    "entry": 410,
+    "gflops": 108.665,
+    "openblas_ratio": 2.1815,
     "peer_entry": 134,
     "peer_author": "kosters",
     "peer_gflops": 112.245,
