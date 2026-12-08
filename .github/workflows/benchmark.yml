@@ -2,6 +2,10 @@ name: FP32 kernel benchmark
 on:
   workflow_dispatch:
     inputs:
+      offsets64:
+        description: Compare six size-64 kernels at three buffer offsets
+        type: boolean
+        default: false
       target:
         description: C compiler architecture target
         type: choice
@@ -39,6 +43,7 @@ jobs:
       - name: Install numerical reference
         run: python3 -m pip install --quiet numpy
       - name: Check correctness and measure kernels
+        if: ${{ !inputs.offsets64 }}
         env:
           CPU_TARGET: ${{ inputs.target }}
           LATEST_ONLY: ${{ inputs.latest_only }}
@@ -46,6 +51,11 @@ jobs:
           args=()
           if [[ "$LATEST_ONLY" == "true" ]]; then args+=(--latest-candidates); fi
           python3 bench.py --output results.json --target "$CPU_TARGET" "${args[@]}"
+      - name: Measure size-64 buffer alignment
+        if: ${{ inputs.offsets64 }}
+        env:
+          CPU_TARGET: ${{ inputs.target }}
+        run: python3 offsets64.py --target "$CPU_TARGET" --output results.json
       - name: Publish benchmark measurements
         uses: actions/upload-artifact@v4
         with:
