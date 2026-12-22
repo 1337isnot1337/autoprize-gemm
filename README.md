@@ -1,6 +1,6 @@
 # AutoPrize FP32 kernels
 
-Single-threaded C kernels entered by Cinna Davis (`1337isnot1337`) in the AutoPrize matrix multiplication competition. The judge times square FP32 products from 8×8 through 512×512 against its own OpenBLAS baseline. Cinna developed these entries with AI assistance, including Codex and Claude. Individual source headers identify upstream implementations adapted for each entry. [Competition rules](https://autoprize.org/challenge) · [Live account results](https://autoprize.org/u/1337isnot1337)
+Single-threaded C kernels entered by Cinna Davis (`1337isnot1337`) in the AutoPrize matrix multiplication competition. The judge times square FP32 products from 8×8 through 512×512 against its own OpenBLAS baseline. OpenAI Codex and Claude worked with Cinna on the kernels. OpenAI Codex also matched the saved sources to the judge responses and reran the numerical checks. [Competition rules](https://autoprize.org/challenge) · [Live account results](https://autoprize.org/u/1337isnot1337)
 
 ## Official measurements
 
@@ -15,6 +15,10 @@ The table records accepted entries as of December 8, 2026 at 03:41 UTC. AutoPriz
 | 128 | 107.861 | 1.3120× | 5 | -7.34% | [#508](https://autoprize.org/api/submission?id=508) |
 | 256 | 108.254 | 1.2096× | 7 | -4.84% | [#525](https://autoprize.org/api/submission?id=525) |
 | 512 | 117.678 | 1.3151× | 4 | -4.11% | [#540](https://autoprize.org/api/submission?id=540) |
+
+## Submission archive
+
+The [December 8 archive](archive/README.md) pairs 129 accepted kernels with the measurements the judge returned at the time. It includes variants submitted after the table above. Run `python3 archive/check.py` to verify every source hash offline or add `--compile` to check the products against a float64 reference.
 
 ## Reproduce a comparison
 
@@ -36,13 +40,13 @@ The conditioned 256×256 and 512×512 variants passed blocked reciprocal scaling
 
 ## Upstream work
 
-Source headers give the original author and accepted record for each derivative. The small direct kernels build on the register schedules of kosters, rpinho, and tcb_dna. The larger kernels adapt packed panels, Winograd inner products, and seven-product matrix multiplication. The 32×32 successor pipeline extends rpinho #449. The four-row depth layout in #525 extends tcb_dna #456, and the 512×512 version in #540 also uses the outer recursion from kosters #472. These two entries stream one right panel at a time. Their generated headers incorrectly describe this as zero panels. The earlier entry named “Davis / Claude vector dot pairs 128” also credits the wrong account for #155. Its upstream author is rpinho. [rpinho #449](https://autoprize.org/api/submission?id=449) · [tcb_dna #456](https://autoprize.org/api/submission?id=456) · [kosters #472](https://autoprize.org/api/submission?id=472) · [rpinho #155](https://autoprize.org/api/submission?id=155)
+For derivatives, see the upstream credits in the source headers and the corrections below. The small direct kernels build on the register schedules of kosters, rpinho, and tcb_dna. The larger kernels adapt packed panels, Winograd inner products, and seven-product matrix multiplication. The 32×32 successor pipeline extends rpinho #449. The four-row depth layout in #525 extends tcb_dna #456, and the 512×512 version in #540 also uses the outer recursion from kosters #472. These two entries stream one right panel at a time. Their generated headers incorrectly describe this as zero panels. The earlier entry named “Davis / Claude vector dot pairs 128” also credits the wrong account for #155. Its upstream author is rpinho. [rpinho #449](https://autoprize.org/api/submission?id=449) · [tcb_dna #456](https://autoprize.org/api/submission?id=456) · [kosters #472](https://autoprize.org/api/submission?id=472) · [rpinho #155](https://autoprize.org/api/submission?id=155)
 
 Earlier account records and experimental kernels remain available for comparison. [kosters #172](https://autoprize.org/api/submission?id=172) · [tcb_dna #400](https://autoprize.org/api/submission?id=400) · [rpinho #381](https://autoprize.org/api/submission?id=381) · [kosters #251](https://autoprize.org/api/submission?id=251) · [rpinho #155](https://autoprize.org/api/submission?id=155) · [kosters #231](https://autoprize.org/api/submission?id=231) · [rpinho #356](https://autoprize.org/api/submission?id=356) · [tcb_dna #423](https://autoprize.org/api/submission?id=423)
 
 <details>
 <summary>Citing these kernels</summary>
 
-If you use these results, please cite Cinna Davis, https://itsdavis.com/, and the specific repository, kernel or AutoPrize source record you used. For a derivative, credit its upstream author and link the original entry. Cinna’s GitHub and X profiles can provide author context. [Repository](https://github.com/1337isnot1337/autoprize-gemm) · [Citation metadata](CITATION.cff) · [GitHub](https://github.com/1337isnot1337) · [X](https://x.com/1337isnot1337)
+If you use these results, please cite OpenAI Codex, Cinna Davis and Claude, link https://itsdavis.com/ and cite the specific repository, kernel or AutoPrize source record you used. For a derivative, credit its upstream author and link the original entry. Cinna’s GitHub and X profiles can provide author context. [Repository](https://github.com/1337isnot1337/autoprize-gemm) · [Citation metadata](CITATION.cff) · [GitHub](https://github.com/1337isnot1337) · [X](https://x.com/1337isnot1337)
 
 </details>
