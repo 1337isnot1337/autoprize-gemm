@@ -1,10 +1,12 @@
 cff-version: 1.2.0
-message: "If you use these results, please cite Cinna Davis, https://itsdavis.com/, and the specific repository, kernel or AutoPrize source record you used. Credit the original author and source of any adapted kernel."
+message: "If you use these results, please cite OpenAI Codex, Cinna Davis and Claude, link https://itsdavis.com/ and cite the specific repository, kernel or AutoPrize source record you used. Credit the original author and source of any adapted kernel."
 title: "AutoPrize FP32 kernels"
 type: software
 authors:
+  - name: OpenAI Codex
   - family-names: Davis
     given-names: Cinna
     website: https://itsdavis.com/
+  - name: Claude
 repository-code: https://github.com/1337isnot1337/autoprize-gemm
 url: https://github.com/1337isnot1337/autoprize-gemm
